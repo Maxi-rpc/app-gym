@@ -403,10 +403,7 @@ export default function App() {
                                     path="membership-status"
                                     element={
                                         <ProtectedRoute
-                                            requiredRoles={[
-                                                'Admin',
-                                                'Profesor',
-                                            ]}
+                                            requiredRoles={['Admin']}
                                         >
                                             <ConfigMembershipStatus />
                                         </ProtectedRoute>

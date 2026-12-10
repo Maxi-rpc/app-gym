@@ -5,6 +5,11 @@ import {
     UpdateMembershipStatusInput,
 } from './types/MembershipStatus';
 
+type MembershipStatusMutationResponse = {
+    data?: { message?: string };
+    error: Error | null;
+};
+
 async function getAll() {
     const { data: sessionData, error: sessionError } =
         await supabase.auth.getSession();
@@ -14,9 +19,8 @@ async function getAll() {
 
     const session_token = sessionData.session.access_token;
 
-    // 2) Invocar la Edge Function
     const { data, error } = await supabase.functions.invoke(
-        'membership-status',
+        'membership-status-2',
         {
             headers: {
                 Authorization: `Bearer ${session_token}`,
@@ -28,59 +32,28 @@ async function getAll() {
     return { data: data?.data, error: error };
 }
 
-async function create(formData: CreateMembershipStatusInput) {
-    const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
-
-    if (sessionError) throw sessionError;
-    if (!sessionData?.session) throw new Error('No hay sesión activa');
-
-    const session_token = sessionData.session.access_token;
-
-    // 2) Invocar la Edge Function
-    const { data, error } = await supabase.functions.invoke(
-        'membership-status',
-        {
-            body: {
-                name: formData.name,
-                description: formData.description,
-            },
-            headers: {
-                Authorization: `Bearer ${session_token}`,
-            },
-            method: 'POST',
-        },
-    );
-
-    return { data: data, error: error };
+async function create(
+    formData: CreateMembershipStatusInput,
+): Promise<MembershipStatusMutationResponse> {
+    void formData;
+    return {
+        data: undefined,
+        error: new Error(
+            'La administración de estados de membresía estará disponible desde la plataforma.',
+        ),
+    };
 }
 
-async function update(formData: UpdateMembershipStatusInput) {
-    const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
-
-    if (sessionError) throw sessionError;
-    if (!sessionData?.session) throw new Error('No hay sesión activa');
-
-    const session_token = sessionData.session.access_token;
-
-    // 2) Invocar la Edge Function
-    const { data, error } = await supabase.functions.invoke(
-        'membership-status',
-        {
-            body: {
-                id: formData.id || '',
-                name: formData.name || '',
-                description: formData.description || '',
-            },
-            headers: {
-                Authorization: `Bearer ${session_token}`,
-            },
-            method: 'PUT',
-        },
-    );
-
-    return { data: data, error: error };
+async function update(
+    formData: UpdateMembershipStatusInput,
+): Promise<MembershipStatusMutationResponse> {
+    void formData;
+    return {
+        data: undefined,
+        error: new Error(
+            'La administración de estados de membresía estará disponible desde la plataforma.',
+        ),
+    };
 }
 
 export const membershipStatusService = {

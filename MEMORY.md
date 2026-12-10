@@ -17,6 +17,20 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-10 — Estados de membresía v2:** se creó `membership-status-2`,
+  que autoriza `GET` solo a Admin mediante membership activa del gym confiable
+  y rechaza escrituras con 405. La SPA consume el nuevo endpoint; la ruta y el
+  submenú son exclusivos de Admin y la pantalla es de solo lectura. Los métodos
+  create/update del servicio devuelven rechazo local compatible con los
+  formularios legacy que siguen compilando. No se modificaron SQL, helpers,
+  catálogo ni flujos operativos de pagos/asistencia. QA confirmó build,
+  ESLint de servicio/Function, Prettier focalizado y diff-check correctos;
+  lint global mantiene 136 errores/9 advertencias y formato global falla en
+  81 archivos preexistentes. No hubo pruebas de navegador ni integración
+  autenticada remota. Pendiente desplegar `membership-status-2` con sus helpers
+  y validar matriz de roles; `back/` sigue ignorado por Git. La legacy conserva
+  PUT si sigue desplegada y las escrituras directas por RLS no se auditaron.
+
 - **2026-12-10 — Estados de usuario v2:** se creó `user-status-2`, con
   `GET` autorizado para Admin y Profesor mediante membership activa del gym
   confiable; los métodos de escritura responden 405. El servicio de la SPA
