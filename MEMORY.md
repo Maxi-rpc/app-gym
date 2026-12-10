@@ -17,6 +17,20 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-10 — Estados de pago v2:** se creó `payment-status-2`, con
+  `GET` exclusivo de Admin mediante membership activa del gym confiable y
+  métodos de escritura rechazados con 405. La SPA consume el nuevo endpoint;
+  ruta/submenú exclusivos de Admin y vista solo lectura. create/update del
+  servicio rechazan localmente con contrato compatible con forms legacy.
+  SQL, helpers, función legacy, RPCs y códigos PARTIAL/PAID permanecen intactos.
+  QA confirmó build, ESLint de servicio/Function, Prettier focalizado y
+  diff-check correctos. Lint global mantiene 136 errores/9 advertencias y
+  formato global falla en 81 archivos existentes. No hubo pruebas de navegador
+  ni integración autenticada remota. Pendiente desplegar `payment-status-2`
+  con sus helpers y validar sesiones reales; `back/` sigue ignorado por Git.
+  La legacy conserva PUT si sigue desplegada; las escrituras directas mediante
+  RLS no se auditaron.
+
 - **2026-12-10 — Estados de membresía v2:** se creó `membership-status-2`,
   que autoriza `GET` solo a Admin mediante membership activa del gym confiable
   y rechaza escrituras con 405. La SPA consume el nuevo endpoint; la ruta y el

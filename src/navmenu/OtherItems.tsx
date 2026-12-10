@@ -32,7 +32,7 @@ const otherItems: NavItem[] = [
             {
                 name: 'Estados de pago',
                 path: '/configurations/payment-status',
-                requiredRoles: ['Admin', 'Profesor'],
+                requiredRoles: ['Admin'],
                 pro: false,
             },
             {
