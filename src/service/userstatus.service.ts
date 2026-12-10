@@ -5,6 +5,11 @@ import {
     UpdateUserStatusInput,
 } from './types/UserStatus';
 
+type UserStatusMutationResponse = {
+    data?: { message?: string };
+    error: Error | null;
+};
+
 async function getAll() {
     const { data: sessionData, error: sessionError } =
         await supabase.auth.getSession();
@@ -14,8 +19,7 @@ async function getAll() {
 
     const session_token = sessionData.session.access_token;
 
-    // 2) Invocar la Edge Function
-    const { data, error } = await supabase.functions.invoke('user-status', {
+    const { data, error } = await supabase.functions.invoke('user-status-2', {
         headers: {
             Authorization: `Bearer ${session_token}`,
         },
@@ -25,53 +29,28 @@ async function getAll() {
     return { data: data?.data, error: error };
 }
 
-async function create(formData: CreateUserStatusInput) {
-    const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
-
-    if (sessionError) throw sessionError;
-    if (!sessionData?.session) throw new Error('No hay sesión activa');
-
-    const session_token = sessionData.session.access_token;
-
-    // 2) Invocar la Edge Function
-    const { data, error } = await supabase.functions.invoke('user-status', {
-        body: {
-            name: formData.name,
-            description: formData.description,
-        },
-        headers: {
-            Authorization: `Bearer ${session_token}`,
-        },
-        method: 'POST',
-    });
-
-    return { data: data, error: error };
+async function create(
+    formData: CreateUserStatusInput,
+): Promise<UserStatusMutationResponse> {
+    void formData;
+    return {
+        data: undefined,
+        error: new Error(
+            'La administración de estados de usuario estará disponible desde la plataforma.',
+        ),
+    };
 }
 
-async function update(formData: UpdateUserStatusInput) {
-    const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
-
-    if (sessionError) throw sessionError;
-    if (!sessionData?.session) throw new Error('No hay sesión activa');
-
-    const session_token = sessionData.session.access_token;
-
-    // 2) Invocar la Edge Function
-    const { data, error } = await supabase.functions.invoke('user-status', {
-        body: {
-            id: formData.id,
-            name: formData.name || '',
-            description: formData.description || '',
-        },
-        headers: {
-            Authorization: `Bearer ${session_token}`,
-        },
-        method: 'PUT',
-    });
-
-    return { data: data, error: error };
+async function update(
+    formData: UpdateUserStatusInput,
+): Promise<UserStatusMutationResponse> {
+    void formData;
+    return {
+        data: undefined,
+        error: new Error(
+            'La administración de estados de usuario estará disponible desde la plataforma.',
+        ),
+    };
 }
 
 export const userStatusService = {

@@ -19,7 +19,7 @@ const otherItems: NavItem[] = [
             {
                 name: 'Estados de usuario',
                 path: '/configurations/user-status',
-                requiredRoles: ['Admin', 'Profesor'],
+                requiredRoles: ['Admin'],
                 pro: false,
             },
 

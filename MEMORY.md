@@ -17,6 +17,22 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-10 — Estados de usuario v2:** se creó `user-status-2`, con
+  `GET` autorizado para Admin y Profesor mediante membership activa del gym
+  confiable; los métodos de escritura responden 405. El servicio de la SPA
+  consume esta función y rechaza altas/ediciones localmente con contrato
+  compatible con formularios legacy. La ruta y el menú de configuración son
+  exclusivos de Admin y la vista es de solo lectura. Los selectores de estados
+  de Clientes/Profesores conservan acceso de lectura para Profesor. Sin cambios
+  SQL ni de helpers compartidos. Build, ESLint de servicio/Function, Prettier
+  focalizado y diff-check pasaron; lint global mantiene 136 errores/9
+  advertencias preexistentes (6 en UserStatus) y formato global falla en 81
+  archivos existentes. QA realizó revisión estática; no hubo prueba de navegador
+  ni integración autenticada remota. Pendiente desplegar `user-status-2` con
+  sus helpers y validar sesiones/roles. `back/` sigue ignorado por Git. La
+  función legacy se preservó: su PUT, si sigue desplegado, mantiene una vía de
+  edición pendiente de retirar; no se auditaron escrituras directas por RLS.
+
 - **2026-11-14 — Roles v2 solo lectura para Admin:** la ruta y la entrada de
   menú de `/configurations/roles` quedaron restringidas al rol `Admin`; la
   página dejó de exponer altas y ediciones. El listado consume la Edge Function
