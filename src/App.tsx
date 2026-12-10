@@ -423,10 +423,7 @@ export default function App() {
                                     path="payment-methods"
                                     element={
                                         <ProtectedRoute
-                                            requiredRoles={[
-                                                'Admin',
-                                                'Profesor',
-                                            ]}
+                                            requiredRoles={['Admin']}
                                         >
                                             <ConfigPaymentMethods />
                                         </ProtectedRoute>

@@ -38,7 +38,7 @@ const otherItems: NavItem[] = [
             {
                 name: 'Métodos de pago',
                 path: '/configurations/payment-methods',
-                requiredRoles: ['Admin', 'Profesor'],
+                requiredRoles: ['Admin'],
                 pro: false,
             },
             {

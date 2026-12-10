@@ -17,6 +17,20 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-10 — Métodos de pago, fase 1:** configuración, ruta y submenú
+  exclusivos de Admin en modo solo lectura. Se retiraron altas/ediciones de
+  la vista y los métodos create/update del servicio rechazan localmente con
+  contrato compatible con formularios legacy. `getAll()` conserva exactamente
+  `get-payment-methods-2`, su contrato y permisos [1,2,3]; cobros y ventas
+  rápidas/manuales conservan su lectura operativa. Sin cambios backend ni SQL;
+  hashes de GET, legacy y esquema verificados contra baseline. Build,
+  ESLint del servicio, Prettier focalizado y diff-check pasaron; lint global
+  mantiene 136 errores/9 advertencias y formato global falla en 81 archivos
+  existentes. QA fue estática, sin navegador ni llamadas autenticadas remotas.
+  La función legacy conserva PUT si sigue desplegada; no se auditó RLS directo.
+  Se pospone `gym_payment_methods`: el próximo alcance será planificar cómo
+  cada gimnasio habilita solo los medios de pago que acepta.
+
 - **2026-12-10 — Estados de pago v2:** se creó `payment-status-2`, con
   `GET` exclusivo de Admin mediante membership activa del gym confiable y
   métodos de escritura rechazados con 405. La SPA consume el nuevo endpoint;
