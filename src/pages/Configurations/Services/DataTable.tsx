@@ -72,7 +72,7 @@ export default function DataTable({ listData, searchText, onEdit }: Props) {
             case 'price':
                 return data?.price ?? '';
             case 'durationDays':
-                return data?.duration_days ?? '';
+                return data?.duration_value ?? 0;
             case 'active':
                 return String(data?.active);
             case 'updatedAt':
@@ -164,8 +164,7 @@ export default function DataTable({ listData, searchText, onEdit }: Props) {
                                 onClick={() => handleSort('durationDays')}
                                 className="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300 hover:text-brand-500 transition-colors"
                             >
-                                Duración de Días{' '}
-                                <SortIcon column="durationDays" />
+                                Duración <SortIcon column="durationDays" />
                             </button>
                         </th>
                         <th className="px-4 py-3 text-left">
@@ -217,7 +216,10 @@ export default function DataTable({ listData, searchText, onEdit }: Props) {
                                 {item?.price}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                                {item?.duration_days}
+                                {item.duration_value}{' '}
+                                {item.duration_unit === 'MONTH'
+                                    ? 'mes(es)'
+                                    : 'día(s)'}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                                 <Badge

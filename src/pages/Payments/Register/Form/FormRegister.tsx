@@ -97,6 +97,7 @@ export default function FormRegister({ data }: Props) {
     const [isLoadingOptions, setIsLoadingOptions] = useState(true);
     const [isLoadingPendingPeriod, setIsLoadingPendingPeriod] = useState(false);
     const [hasOptionsError, setHasOptionsError] = useState(false);
+    const [hasServicesError, setHasServicesError] = useState(false);
     const [pendingPeriod, setPendingPeriod] = useState<PendingPeriod | null>(
         null,
     );
@@ -221,7 +222,11 @@ export default function FormRegister({ data }: Props) {
                     throw methodsResponse.error;
                 }
                 if (servicesResponse.error) {
-                    throw servicesResponse.error;
+                    console.error(
+                        'Error al cargar servicios:',
+                        servicesResponse.error,
+                    );
+                    if (isMounted) setHasServicesError(true);
                 }
 
                 const methods = (methodsResponse.data ?? []).map(
@@ -238,15 +243,13 @@ export default function FormRegister({ data }: Props) {
                     setPaymentMethods(methods);
                     setServices(activeServices);
 
-                    if (methods.length === 0 || activeServices.length === 0) {
+                    if (methods.length === 0) {
                         setHasOptionsError(true);
                         setFeedback({
                             variant: 'error',
                             title: 'Faltan opciones para registrar el pago',
                             message:
-                                methods.length === 0
-                                    ? 'No hay medios de pago habilitados. Contactá al administrador.'
-                                    : 'Verificá que haya al menos un servicio activo.',
+                                'No hay medios de pago habilitados. Contactá al administrador.',
                         });
                     }
                 }
@@ -300,7 +303,7 @@ export default function FormRegister({ data }: Props) {
             ) {
                 setValue('payment_method_id', 0);
             }
-            setHasOptionsError(methods.length === 0 || services.length === 0);
+            setHasOptionsError(methods.length === 0);
             return true;
         } catch (error) {
             console.error('Error al actualizar medios de pago:', error);
@@ -468,7 +471,7 @@ export default function FormRegister({ data }: Props) {
                                         id="service_id"
                                         name={field.name}
                                         options={services.map((service) => ({
-                                            value: service.id,
+                                            value: String(service.id),
                                             label: service.name,
                                         }))}
                                         placeholder={
@@ -496,6 +499,15 @@ export default function FormRegister({ data }: Props) {
                                     />
                                 )}
                             />
+                            {!isLoadingOptions &&
+                                !isCompletingPendingPeriod &&
+                                services.length === 0 && (
+                                    <p className="mt-2 text-sm text-warning-700 dark:text-warning-300">
+                                        {hasServicesError
+                                            ? 'No se pudieron cargar los servicios.'
+                                            : 'No hay servicios activos. Contactá al administrador.'}
+                                    </p>
+                                )}
                             {!isLoadingOptions &&
                                 paymentMethods.length === 0 && (
                                     <p className="mt-2 text-sm text-warning-700 dark:text-warning-300">
@@ -744,6 +756,7 @@ export default function FormRegister({ data }: Props) {
                             isLoadingOptions ||
                             isLoadingPendingPeriod ||
                             hasOptionsError ||
+                            (!isCompletingPendingPeriod && !selectedService) ||
                             !paymentMethods.some(
                                 (method) =>
                                     Number(method.value) ===

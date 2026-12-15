@@ -44,7 +44,7 @@ const otherItems: NavItem[] = [
             {
                 name: 'Servicios',
                 path: '/configurations/services',
-                requiredRoles: ['Admin', 'Profesor'],
+                requiredRoles: ['Admin'],
                 pro: false,
             },
             {

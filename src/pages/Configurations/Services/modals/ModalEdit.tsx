@@ -29,6 +29,7 @@ export default function ModalEdit({
                 </div>
 
                 <FormEdit
+                    key={defaultData?.id}
                     onClose={onClose}
                     onSubmit={onSubmit}
                     defaultData={defaultData}

@@ -433,10 +433,7 @@ export default function App() {
                                     path="services"
                                     element={
                                         <ProtectedRoute
-                                            requiredRoles={[
-                                                'Admin',
-                                                'Profesor',
-                                            ]}
+                                            requiredRoles={['Admin']}
                                         >
                                             <ConfigServices />
                                         </ProtectedRoute>

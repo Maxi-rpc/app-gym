@@ -47,18 +47,18 @@ export default function Services() {
             setFeedback(null);
             setIsLoading(true);
 
-            const resp = await serviceService.getAll();
+            const resp = await serviceService.getAll(true);
             if (resp.error) {
                 throw resp.error;
             }
 
             setListData(resp.data ?? []);
         } catch (error) {
-            console.error('Error al obtener roles:', error);
+            console.error('Error al obtener servicios:', error);
 
             setFeedback({
                 variant: 'error',
-                title: 'No se pudieron cargar los roles',
+                title: 'No se pudieron cargar los servicios',
                 message:
                     'Verificá tu conexión e intentá nuevamente. Si el problema continúa, contactá al administrador.',
             });

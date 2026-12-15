@@ -17,6 +17,23 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-15 — Servicios por gimnasio:** implementación local `services-2`
+  con administración Admin y lectura operativa Admin/Profesor, `gym_id` y
+  FK compuesta de membresías, y snapshots de nombre/duración por período.
+  Migración SQL requiere previamente `20261210_gym_payment_methods.sql`;
+  backfill inicial exige exactamente un gym activo y rechaza membresías de
+  otros gyms. Los snapshots antiguos se estiman con el servicio actual. QA
+  PGlite verificó backfill/repetición multi-gym, aislamiento de cobro,
+  inactivación y abono parcial, corrección por snapshot y permisos. Build
+  pasó; lint global 128 errores/11 advertencias y formato global 78 archivos.
+  Pendiente validar Edge/PostgREST, navegador, concurrencia y dos gimnasios
+  en Supabase. La Edge legacy `services` puede escribir usando service_role:
+  retirarla o bloquearla antes de liberar. Auditar función remota sin código
+  `get-memberships-client-by-id`: revocar SELECT sobre services podría afectar
+  su lectura y no se verificaron sus históricos. `back/` está ignorado por Git.
+  No reejecutar migración anterior de medios tras esta sin volver a aplicar
+  la de servicios: reemplaza la RPC de registro por una versión anterior.
+
 - **2026-12-15 — Revalidación de medios de pago:** QA ejecutó en PGlite
   `qa.mjs` con éxito: migración y reejecución, auditoría e idempotencia,
   aislamiento, permisos, rechazo sin efectos parciales, cobro parcial a PAID,
