@@ -17,6 +17,25 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-15 — Revalidación de medios de pago:** QA ejecutó en PGlite
+  `qa.mjs` con éxito: migración y reejecución, auditoría e idempotencia,
+  aislamiento, permisos, rechazo sin efectos parciales, cobro parcial a PAID,
+  venta e históricos. Build pasó y ESLint focalizado no dio errores (dos
+  advertencias de dependencias en formularios de venta). No se ejecutaron
+  concurrencia con sesiones independientes ni integración Supabase remota;
+  los bloqueos FOR SHARE fueron revisados estáticamente. Sigue pendiente
+  verificar despliegue, permisos reales y aislamiento en el entorno remoto.
+
+- **2026-12-10 — Medios de pago por gimnasio:** implementación local de
+  `gym_payment_methods`, migración SQL con backfill único, API administrativa,
+  lectura operativa filtrada y validación transaccional en cobros y ventas.
+  La migración revoca la ejecución de RPC legacy de registro: requiere coordinar
+  despliegue. QA informó pruebas SQL iniciales en PGlite satisfactorias para
+  backfill/repetición, métodos deshabilitados, cobros y ventas; la auditoría y
+  concurrencia quedaron pendientes por interrupción del agente. No se aplicó
+  SQL ni se desplegó en Supabase. `back/` está ignorado por Git; requiere
+  versionado explícito. Revisar permisos y vías directas antes de producción.
+
 - **2026-12-10 — Métodos de pago, fase 1:** configuración, ruta y submenú
   exclusivos de Admin en modo solo lectura. Se retiraron altas/ediciones de
   la vista y los métodos create/update del servicio rechazan localmente con

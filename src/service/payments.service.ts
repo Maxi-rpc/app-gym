@@ -1,4 +1,5 @@
 import { supabase } from '../utils/supabase';
+import { getFunctionErrorCode } from '../utils/functionError';
 import {
     CreateMembershipPaymentInput,
     UpdateMembershipPaymentsInput,
@@ -88,7 +89,11 @@ async function create(formData: CreateMembershipPaymentInput) {
         },
     );
 
-    return { data: data, error: error };
+    return {
+        data: data,
+        error: error,
+        errorCode: await getFunctionErrorCode(error),
+    };
 }
 
 async function update(formData: UpdateMembershipPaymentsInput) {

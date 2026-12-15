@@ -104,6 +104,8 @@ export default function FormRegister({ data }: Props) {
         control,
         handleSubmit,
         reset,
+        getValues,
+        setValue,
         formState: { errors, isSubmitting },
     } = useForm<PaymentFormValues, unknown, PaymentSubmitValues>({
         resolver: zodResolver(paymentSchema),
@@ -114,6 +116,10 @@ export default function FormRegister({ data }: Props) {
     });
 
     const selectedServiceId = useWatch({ control, name: 'service_id' });
+    const selectedPaymentMethodId = useWatch({
+        control,
+        name: 'payment_method_id',
+    });
     const discountPercentage = Number(
         useWatch({ control, name: 'discount_percentage' }) ?? 0,
     );
@@ -238,7 +244,9 @@ export default function FormRegister({ data }: Props) {
                             variant: 'error',
                             title: 'Faltan opciones para registrar el pago',
                             message:
-                                'Verificá que haya al menos un servicio activo y un método de pago configurados.',
+                                methods.length === 0
+                                    ? 'No hay medios de pago habilitados. Contactá al administrador.'
+                                    : 'Verificá que haya al menos un servicio activo.',
                         });
                     }
                 }
@@ -272,9 +280,64 @@ export default function FormRegister({ data }: Props) {
         setFeedback(null);
     };
 
+    const refreshPaymentMethods = async () => {
+        setIsLoadingOptions(true);
+        try {
+            const response = await paymentMethodsService.getAll();
+            if (response.error) throw response.error;
+            const methods: SelectOption[] = (response.data ?? []).map(
+                (method: PaymentMethods) => ({
+                    value: String(method.id),
+                    label: method.name,
+                }),
+            );
+            setPaymentMethods(methods);
+            if (
+                !methods.some(
+                    (method) =>
+                        Number(method.value) === getValues('payment_method_id'),
+                )
+            ) {
+                setValue('payment_method_id', 0);
+            }
+            setHasOptionsError(methods.length === 0 || services.length === 0);
+            return true;
+        } catch (error) {
+            console.error('Error al actualizar medios de pago:', error);
+            setHasOptionsError(true);
+            setPaymentMethods([]);
+            setFeedback({
+                variant: 'error',
+                title: 'No se pudieron actualizar los medios de pago',
+                message:
+                    'Reintentá la carga antes de guardar. Los datos del formulario se conservaron.',
+            });
+            return false;
+        } finally {
+            setIsLoadingOptions(false);
+        }
+    };
+
     const onSubmit = async (values: PaymentSubmitValues) => {
         try {
             setFeedback(null);
+
+            if (
+                isLoadingOptions ||
+                hasOptionsError ||
+                !paymentMethods.some(
+                    (method) =>
+                        Number(method.value) === values.payment_method_id,
+                )
+            ) {
+                setFeedback({
+                    variant: 'warning',
+                    title: 'Seleccioná un medio de pago habilitado',
+                    message:
+                        'Actualizá los medios de pago antes de registrar el cobro.',
+                });
+                return;
+            }
 
             if (
                 isCompletingPendingPeriod &&
@@ -293,6 +356,17 @@ export default function FormRegister({ data }: Props) {
                 billing_period_id: pendingPeriod?.period.id,
             });
 
+            if (resp.errorCode === 'PAYMENT_METHOD_DISABLED') {
+                if (await refreshPaymentMethods()) {
+                    setFeedback({
+                        variant: 'warning',
+                        title: 'El medio de pago fue deshabilitado',
+                        message:
+                            'Elegí otro medio habilitado. Los demás datos del formulario se conservaron.',
+                    });
+                }
+                return;
+            }
             if (resp.error) {
                 throw resp.error;
             }
@@ -422,6 +496,14 @@ export default function FormRegister({ data }: Props) {
                                     />
                                 )}
                             />
+                            {!isLoadingOptions &&
+                                paymentMethods.length === 0 && (
+                                    <p className="mt-2 text-sm text-warning-700 dark:text-warning-300">
+                                        No hay medios de pago disponibles.
+                                        Contactá al administrador o reintentá la
+                                        carga.
+                                    </p>
+                                )}
                         </div>
 
                         <div className="col-span-2 md:col-span-1">
@@ -641,6 +723,15 @@ export default function FormRegister({ data }: Props) {
                         size="sm"
                         type="button"
                         variant="outline"
+                        disabled={isSubmitting || isLoadingOptions}
+                        onClick={() => void refreshPaymentMethods()}
+                    >
+                        Actualizar medios de pago
+                    </Button>
+                    <Button
+                        size="sm"
+                        type="button"
+                        variant="outline"
                         onClick={handleClose}
                     >
                         Cerrar
@@ -652,7 +743,12 @@ export default function FormRegister({ data }: Props) {
                             isSubmitting ||
                             isLoadingOptions ||
                             isLoadingPendingPeriod ||
-                            hasOptionsError
+                            hasOptionsError ||
+                            !paymentMethods.some(
+                                (method) =>
+                                    Number(method.value) ===
+                                    selectedPaymentMethodId,
+                            )
                         }
                     >
                         {isSubmitting && <IconSpinner />}

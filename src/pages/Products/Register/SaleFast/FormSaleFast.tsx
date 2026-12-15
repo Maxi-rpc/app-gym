@@ -26,6 +26,7 @@ import { SaleItem, getItemTotal } from '../forms/sale.types';
 export default function FormSaleFast() {
     const [feedback, setFeedback] = useState<Feedback>(null);
     const [isSearching, setIsSearching] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(
         null,
     );
@@ -34,9 +35,11 @@ export default function FormSaleFast() {
     const [listSaleStatus, setListSaleStatus] = useState([
         { value: 'SIN DATOS', label: 'SIN DATOS' },
     ]);
-    const [listPaymentMethods, setListPaymentMethods] = useState([
-        { value: 'SIN DATOS', label: 'SIN DATOS' },
-    ]);
+    const [listPaymentMethods, setListPaymentMethods] = useState<
+        { value: string; label: string }[]
+    >([]);
+    const [isLoadingOptions, setIsLoadingOptions] = useState(true);
+    const [hasOptionsError, setHasOptionsError] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState(0);
     const [paymentStatus, setPaymentStatus] = useState(0);
 
@@ -110,31 +113,42 @@ export default function FormSaleFast() {
         setItems([]);
     };
 
+    const loadPaymentMethods = async () => {
+        const response = await paymentMethodsService.getAll();
+        if (response.error) throw response.error;
+        const methods = (response.data ?? []).map((item: PaymentMethods) => ({
+            value: String(item.id),
+            label: item.name,
+        }));
+        setListPaymentMethods(methods);
+        setPaymentMethod((current) =>
+            methods.some(
+                (item: { value: string }) => Number(item.value) === current,
+            )
+                ? current
+                : 0,
+        );
+    };
+
     const getData = async () => {
+        setIsLoadingOptions(true);
+        setHasOptionsError(false);
         try {
             const resp = await productSaleStatusService.getAll();
             if (resp.error) {
                 throw resp.error;
             }
 
-            const resp_payment = await paymentMethodsService.getAll();
-            if (resp_payment.error) {
-                throw resp.error;
-            }
+            await loadPaymentMethods();
 
             const sale_status = resp?.data?.map((item: ProductSaleStatus) => {
                 return { value: String(item?.id), label: item?.name };
             });
 
-            const payment_methods = resp_payment?.data?.map(
-                (item: PaymentMethods) => {
-                    return { value: String(item?.id), label: item?.name };
-                },
-            );
-
             setListSaleStatus(sale_status ?? []);
-            setListPaymentMethods(payment_methods ?? []);
         } catch (error) {
+            setHasOptionsError(true);
+            setListPaymentMethods([]);
             console.error('Error al obtener datos:', error);
 
             setFeedback({
@@ -143,13 +157,21 @@ export default function FormSaleFast() {
                 message:
                     'Verificá tu conexión e intentá nuevamente. Si el problema continúa, contactá al administrador.',
             });
+        } finally {
+            setIsLoadingOptions(false);
         }
     };
 
     const handleSave = async () => {
+        if (isSaving) return;
+        setIsSaving(true);
         try {
             if (
-                paymentMethod === 0 ||
+                isLoadingOptions ||
+                hasOptionsError ||
+                !listPaymentMethods.some(
+                    (method) => Number(method.value) === paymentMethod,
+                ) ||
                 paymentStatus === 0 ||
                 items.length === 0
             ) {
@@ -186,6 +208,31 @@ export default function FormSaleFast() {
 
             const resp = await productSaleService.create(formSale);
 
+            if (resp.errorCode === 'PAYMENT_METHOD_DISABLED') {
+                setIsLoadingOptions(true);
+                try {
+                    await loadPaymentMethods();
+                    setHasOptionsError(false);
+                    setFeedback({
+                        variant: 'warning',
+                        title: 'El medio de pago fue deshabilitado',
+                        message:
+                            'Elegí otro medio habilitado. Los productos y demás datos se conservaron.',
+                    });
+                } catch {
+                    setHasOptionsError(true);
+                    setListPaymentMethods([]);
+                    setFeedback({
+                        variant: 'error',
+                        title: 'No se pudieron actualizar los medios de pago',
+                        message:
+                            'Reintentá la carga antes de guardar. Los productos se conservaron.',
+                    });
+                } finally {
+                    setIsLoadingOptions(false);
+                }
+                return;
+            }
             if (resp.error) throw resp.error;
             if (!resp.data) {
                 setFeedback({
@@ -211,11 +258,13 @@ export default function FormSaleFast() {
                 message:
                     'Verificá tu conexión e intentá nuevamente. Si el problema continúa, contactá al administrador.',
             });
+        } finally {
+            setIsSaving(false);
         }
     };
 
     useEffect(() => {
-        getData();
+        void Promise.resolve().then(getData);
     }, []);
 
     return (
@@ -274,12 +323,33 @@ export default function FormSaleFast() {
                         <Label>Método de Pago*</Label>
                         <Select
                             options={listPaymentMethods}
+                            value={paymentMethod ? String(paymentMethod) : ''}
+                            disabled={isLoadingOptions || hasOptionsError}
                             placeholder="Selecionar una opción"
                             onChange={(value) =>
                                 setPaymentMethod(Number(value))
                             }
                             className="dark:bg-dark-900"
                         />
+                        {!isLoadingOptions &&
+                            !hasOptionsError &&
+                            listPaymentMethods.length === 0 && (
+                                <p className="mt-2 text-sm text-warning-700 dark:text-warning-300">
+                                    No hay medios de pago habilitados. Contactá
+                                    al administrador.
+                                </p>
+                            )}
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={isLoadingOptions}
+                            onClick={getData}
+                        >
+                            {isLoadingOptions
+                                ? 'Cargando...'
+                                : 'Actualizar opciones'}
+                        </Button>
                     </div>
 
                     <div>
@@ -321,14 +391,23 @@ export default function FormSaleFast() {
                         <Button
                             variant="outline"
                             type="button"
-                            disabled={items.length === 0}
+                            disabled={items.length === 0 || isSaving}
                             onClick={handleCancel}
                         >
                             Cancelar
                         </Button>
                         <Button
                             type="button"
-                            disabled={items.length === 0}
+                            disabled={
+                                items.length === 0 ||
+                                isSaving ||
+                                isLoadingOptions ||
+                                hasOptionsError ||
+                                !listPaymentMethods.some(
+                                    (method) =>
+                                        Number(method.value) === paymentMethod,
+                                )
+                            }
                             onClick={handleSave}
                         >
                             Guardar venta

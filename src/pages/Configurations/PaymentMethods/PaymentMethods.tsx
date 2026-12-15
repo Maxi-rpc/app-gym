@@ -11,29 +11,27 @@ import { Feedback } from '../../../components/ui/alert/types/AlertFeedback';
 import { Lineicons } from '@lineiconshq/react-lineicons';
 import { RefreshCircle1ClockwiseOutlined } from '@lineiconshq/free-icons';
 
-import { PaymentMethods } from '../../../service/types/PaymentMethods';
-import { paymentMethodsService } from '../../../service/paymentMethods.service';
+import { GymPaymentMethod } from '../../../service/types/GymPaymentMethods';
+import { gymPaymentMethodsService } from '../../../service/gymPaymentMethods.service';
 
 import DataTable from './DataTable';
 
 export default function PaymentMethodsList() {
     const [feedback, setFeedback] = useState<Feedback>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [hasLoaded, setHasLoaded] = useState(false);
 
     const [searchText, setSearchText] = useState('');
-    const [listData, setListData] = useState<PaymentMethods[] | []>([]);
+    const [listData, setListData] = useState<GymPaymentMethod[]>([]);
+    const [pendingIds, setPendingIds] = useState<number[]>([]);
 
     const getData = async () => {
         try {
             setFeedback(null);
             setIsLoading(true);
 
-            const resp = await paymentMethodsService.getAll();
-            if (resp.error) {
-                throw resp.error;
-            }
-
-            setListData(resp.data ?? []);
+            setListData(await gymPaymentMethodsService.getAll());
+            setHasLoaded(true);
         } catch (error) {
             console.error('Error al obtener métodos de pago:', error);
 
@@ -52,8 +50,33 @@ export default function PaymentMethodsList() {
         setSearchText(e.target.value);
     };
 
+    const handleEnabled = async (id: number, enabled: boolean) => {
+        setPendingIds((ids) => [...ids, id]);
+        setFeedback(null);
+        try {
+            const updated = await gymPaymentMethodsService.setEnabled(
+                id,
+                enabled,
+            );
+            setListData((rows) =>
+                rows.map((row) =>
+                    row.payment_method_id === id ? updated : row,
+                ),
+            );
+        } catch (error) {
+            console.error('Error al guardar medio de pago:', error);
+            setFeedback({
+                variant: 'error',
+                title: 'No se pudo guardar la habilitación',
+                message: 'El estado anterior se conserva. Intentá nuevamente.',
+            });
+        } finally {
+            setPendingIds((ids) => ids.filter((pendingId) => pendingId !== id));
+        }
+    };
+
     useEffect(() => {
-        getData();
+        void Promise.resolve().then(getData);
     }, []);
 
     return (
@@ -70,8 +93,8 @@ export default function PaymentMethodsList() {
                     </h3>
 
                     <p className="text-sm text-gray-500 dark:text-gray-400 sm:text-base">
-                        Se muestran los métodos de pago globales de la
-                        aplicación.
+                        Elegí los medios de pago que acepta este gimnasio. Los
+                        nombres pertenecen al catálogo global.
                     </p>
 
                     {feedback && (
@@ -83,6 +106,14 @@ export default function PaymentMethodsList() {
                             />
                         </div>
                     )}
+                    {hasLoaded &&
+                        !isLoading &&
+                        !listData.some((row) => row.enabled) && (
+                            <p className="mt-4 text-sm text-warning-700 dark:text-warning-300">
+                                No hay medios habilitados. No se podrán
+                                registrar cobros ni ventas hasta habilitar uno.
+                            </p>
+                        )}
                 </div>
 
                 {/* Search */}
@@ -102,7 +133,7 @@ export default function PaymentMethodsList() {
                         size="sm"
                         variant="outline"
                         onClick={getData}
-                        disabled={isLoading}
+                        disabled={isLoading || pendingIds.length > 0}
                         startIcon={
                             <Lineicons
                                 icon={RefreshCircle1ClockwiseOutlined}
@@ -116,7 +147,13 @@ export default function PaymentMethodsList() {
                 </div>
 
                 {/* Data Table */}
-                <DataTable listData={listData} searchText={searchText} />
+                <DataTable
+                    listData={listData}
+                    searchText={searchText}
+                    pendingIds={pendingIds}
+                    disabled={isLoading}
+                    onEnabled={handleEnabled}
+                />
             </div>
         </div>
     );

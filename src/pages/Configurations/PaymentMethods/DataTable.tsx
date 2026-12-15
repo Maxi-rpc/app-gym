@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import { PaymentMethods } from '../../../service/types/PaymentMethods';
+import { GymPaymentMethod } from '../../../service/types/GymPaymentMethods';
 
 import { formatLocalDateTime } from '../../../utils/date';
 
-type SortKey = 'id' | 'createdAt' | 'name' | 'description' | 'updatedAt';
+type SortKey = 'id' | 'name' | 'description' | 'updatedAt';
 
 type SortConfig = {
     key: SortKey;
@@ -12,17 +12,42 @@ type SortConfig = {
 };
 
 type Props = {
-    listData: PaymentMethods[] | [];
+    listData: GymPaymentMethod[];
     searchText: string;
+    pendingIds: number[];
+    disabled: boolean;
+    onEnabled: (id: number, enabled: boolean) => void;
 };
 
-export default function DataTable({ listData, searchText }: Props) {
+function SortIcon({
+    column,
+    sortConfig,
+}: {
+    column: SortKey;
+    sortConfig: SortConfig;
+}) {
+    if (sortConfig.key !== column)
+        return <span className="text-gray-400">↕</span>;
+    return (
+        <span className="text-blue-500">
+            {sortConfig.direction === 'asc' ? '↑' : '↓'}
+        </span>
+    );
+}
+
+export default function DataTable({
+    listData,
+    searchText,
+    pendingIds,
+    disabled,
+    onEnabled,
+}: Props) {
     const [sortConfig, setSortConfig] = useState<SortConfig>({
         key: 'id',
         direction: 'asc',
     });
 
-    const filterData = (listData: PaymentMethods[]) => {
+    const filterData = (listData: GymPaymentMethod[]) => {
         if (!searchText.trim()) {
             return listData;
         }
@@ -40,16 +65,12 @@ export default function DataTable({ listData, searchText }: Props) {
     };
 
     const getSortValue = (
-        data: PaymentMethods,
+        data: GymPaymentMethod,
         key: SortKey,
     ): string | number => {
         switch (key) {
             case 'id':
-                return data.id ?? '';
-            case 'createdAt':
-                return data.created_at
-                    ? new Date(data.created_at).getTime()
-                    : 0;
+                return data.payment_method_id;
             case 'name':
                 return data?.name ?? '';
             case 'description':
@@ -82,17 +103,6 @@ export default function DataTable({ listData, searchText }: Props) {
         }));
     };
 
-    const SortIcon = ({ column }: { column: SortKey }) => {
-        if (sortConfig.key !== column) {
-            return <span className="text-gray-400">↕</span>;
-        }
-        return sortConfig.direction === 'asc' ? (
-            <span className="text-blue-500">↑</span>
-        ) : (
-            <span className="text-blue-500">↓</span>
-        );
-    };
-
     return (
         <div className="overflow-x-auto">
             <table className="w-full table-auto">
@@ -103,15 +113,8 @@ export default function DataTable({ listData, searchText }: Props) {
                                 onClick={() => handleSort('id')}
                                 className="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300 hover:text-brand-500 transition-colors"
                             >
-                                ID <SortIcon column="id" />
-                            </button>
-                        </th>
-                        <th className="px-4 py-3 text-left">
-                            <button
-                                onClick={() => handleSort('createdAt')}
-                                className="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300 hover:text-brand-500 transition-colors"
-                            >
-                                Fecha Creación <SortIcon column="createdAt" />
+                                ID{' '}
+                                <SortIcon column="id" sortConfig={sortConfig} />
                             </button>
                         </th>
                         <th className="px-4 py-3 text-left">
@@ -119,7 +122,11 @@ export default function DataTable({ listData, searchText }: Props) {
                                 onClick={() => handleSort('name')}
                                 className="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300 hover:text-brand-500 transition-colors"
                             >
-                                Nombre <SortIcon column="name" />
+                                Nombre{' '}
+                                <SortIcon
+                                    column="name"
+                                    sortConfig={sortConfig}
+                                />
                             </button>
                         </th>
                         <th className="px-4 py-3 text-left">
@@ -127,7 +134,11 @@ export default function DataTable({ listData, searchText }: Props) {
                                 onClick={() => handleSort('description')}
                                 className="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300 hover:text-brand-500 transition-colors"
                             >
-                                Descripción <SortIcon column="description" />
+                                Descripción{' '}
+                                <SortIcon
+                                    column="description"
+                                    sortConfig={sortConfig}
+                                />
                             </button>
                         </th>
                         <th className="px-4 py-3 text-left">
@@ -135,15 +146,22 @@ export default function DataTable({ listData, searchText }: Props) {
                                 onClick={() => handleSort('updatedAt')}
                                 className="flex items-center gap-2 font-semibold text-gray-700 dark:text-gray-300 hover:text-brand-500 transition-colors"
                             >
-                                Actualizado <SortIcon column="updatedAt" />
+                                Habilitación actualizada{' '}
+                                <SortIcon
+                                    column="updatedAt"
+                                    sortConfig={sortConfig}
+                                />
                             </button>
+                        </th>
+                        <th className="px-4 py-3 text-left text-gray-700 dark:text-gray-300">
+                            Habilitado
                         </th>
                     </tr>
                 </thead>
                 <tbody>
                     {filterData(sortedData).map((item, index) => (
                         <tr
-                            key={item.id}
+                            key={item.payment_method_id}
                             className={`border-b border-gray-200 dark:border-gray-700 ${
                                 index % 2 === 0
                                     ? 'bg-white dark:bg-white/2'
@@ -151,10 +169,7 @@ export default function DataTable({ listData, searchText }: Props) {
                             } hover:bg-gray-100 dark:hover:bg-white/8 transition-colors`}
                         >
                             <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                                {item.id}
-                            </td>
-                            <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                                {formatLocalDateTime(item.created_at)}
+                                {item.payment_method_id}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                                 {item?.name}
@@ -163,7 +178,35 @@ export default function DataTable({ listData, searchText }: Props) {
                                 {item?.description}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
-                                {formatLocalDateTime(item.updated_at)}
+                                {item.updated_at
+                                    ? formatLocalDateTime(item.updated_at)
+                                    : '—'}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={item.enabled}
+                                        disabled={
+                                            disabled ||
+                                            pendingIds.includes(
+                                                item.payment_method_id,
+                                            )
+                                        }
+                                        onChange={(event) =>
+                                            onEnabled(
+                                                item.payment_method_id,
+                                                event.target.checked,
+                                            )
+                                        }
+                                        aria-label={`Habilitar ${item.name}`}
+                                    />
+                                    {pendingIds.includes(item.payment_method_id)
+                                        ? 'Guardando...'
+                                        : item.enabled
+                                          ? 'Sí'
+                                          : 'No'}
+                                </label>
                             </td>
                         </tr>
                     ))}

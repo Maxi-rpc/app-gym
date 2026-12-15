@@ -1,4 +1,5 @@
 import { supabase } from '../utils/supabase';
+import { getFunctionErrorCode } from '../utils/functionError';
 
 import { CreateProductSale } from './types/ProductSale';
 
@@ -53,7 +54,11 @@ async function create(formData: CreateProductSale) {
         },
     );
 
-    return { data: data, error: error };
+    return {
+        data: data,
+        error: error,
+        errorCode: await getFunctionErrorCode(error),
+    };
 }
 
 export const productSaleService = {
