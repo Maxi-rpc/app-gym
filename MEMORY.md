@@ -17,6 +17,21 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-16 — Categorías por gimnasio:** migración SQL local agrega
+  `gym_id`, `active`, unicidad por gym, FK compuesta y trigger de asignación
+  con bloqueo. Una categoría inactiva no puede asignarse a nuevos productos,
+  pero puede conservarse en uno existente. `product-categories-2` administra
+  categorías como Admin; `get-product-categories-2` lista activas del gym para
+  roles 1/2/3. La SPA permite administrarlas y conserva el selector de una
+  categoría inactiva ya asignada. QA PGlite verificó guardas de backfill,
+  reejecución con dos gyms, unicidad, FK, trigger y permisos. Build pasó;
+  lint global informó 126 errores/12 advertencias y formato global 76 archivos.
+  Pendiente validar PostgREST, navegador, concurrencia y venta con categoría
+  inactiva en entorno real. La función legacy `product-categories` conserva
+  escrituras con service_role y debe retirarse o protegerse al desplegar;
+  `get-products` legacy tiene embed ambiguo tras la segunda FK. `back/` está
+  ignorado por Git; no se aplicó SQL ni se desplegó Supabase.
+
 - **2026-12-15 — Servicios por gimnasio:** implementación local `services-2`
   con administración Admin y lectura operativa Admin/Profesor, `gym_id` y
   FK compuesta de membresías, y snapshots de nombre/duración por período.

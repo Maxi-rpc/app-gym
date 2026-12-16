@@ -32,9 +32,11 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
         minimum_stock: 0,
         image: '',
     });
-    const [listCategories, setListCategories] = useState([
-        { value: 'SIN DATOS', label: 'SIN DATOS' },
-    ]);
+    const [listCategories, setListCategories] = useState<
+        { value: string; label: string }[]
+    >([]);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
+    const [categoriesError, setCategoriesError] = useState(false);
 
     const handleClose = () => {
         setFeedback(null);
@@ -52,6 +54,11 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
                 !formData.name.trim() ||
                 !Number.isInteger(formData.category) ||
                 formData.category <= 0 ||
+                categoriesLoading ||
+                categoriesError ||
+                !listCategories.some(
+                    (item) => Number(item.value) === formData.category,
+                ) ||
                 !Number.isFinite(Number(formData.cost_price)) ||
                 Number(formData.cost_price) < 0 ||
                 !Number.isFinite(Number(formData.sale_price)) ||
@@ -110,6 +117,7 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
     };
 
     const getData = async () => {
+        setCategoriesLoading(true);
         try {
             const resp = await productCategoriesService.getAll();
             if (resp.error) {
@@ -121,7 +129,9 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
             });
 
             setListCategories(categories ?? []);
+            setCategoriesError(false);
         } catch (error) {
+            setCategoriesError(true);
             console.error('Error al obtener datos:', error);
 
             setFeedback({
@@ -130,11 +140,13 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
                 message:
                     'Verificá tu conexión e intentá nuevamente. Si el problema continúa, contactá al administrador.',
             });
+        } finally {
+            setCategoriesLoading(false);
         }
     };
 
     useEffect(() => {
-        getData();
+        void Promise.resolve().then(getData);
     }, []);
 
     return (
@@ -165,10 +177,32 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
                         <Label>Categoría*</Label>
                         <Select
                             options={listCategories}
-                            placeholder="Selecionar una opción"
+                            value={
+                                formData.category
+                                    ? String(formData.category)
+                                    : ''
+                            }
+                            disabled={
+                                categoriesLoading ||
+                                categoriesError ||
+                                listCategories.length === 0
+                            }
+                            placeholder={
+                                categoriesLoading
+                                    ? 'Cargando...'
+                                    : 'Seleccionar una opción'
+                            }
                             onChange={handleSelectChange}
                             className="dark:bg-dark-900"
                         />
+                        {!categoriesLoading &&
+                            !categoriesError &&
+                            listCategories.length === 0 && (
+                                <p>
+                                    No hay categorías activas. Contactá al
+                                    administrador.
+                                </p>
+                            )}
                     </div>
 
                     <div className="col-span-2 md:col-span-1">
@@ -246,7 +280,16 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
                 <Button size="sm" variant="outline" onClick={handleClose}>
                     Cerrar
                 </Button>
-                <Button size="sm" onClick={handleSubmit} disabled={isLoading}>
+                <Button
+                    size="sm"
+                    onClick={handleSubmit}
+                    disabled={
+                        isLoading ||
+                        categoriesLoading ||
+                        categoriesError ||
+                        listCategories.length === 0
+                    }
+                >
                     {isLoading && <IconSpinner />}
                     Guardar
                 </Button>

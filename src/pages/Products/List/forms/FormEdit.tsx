@@ -38,9 +38,11 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
         status: defaultData?.status?.id || 1,
         image: defaultData?.image || '',
     });
-    const [listCategories, setListCategories] = useState([
-        { value: 'SIN DATOS', label: 'SIN DATOS' },
-    ]);
+    const [listCategories, setListCategories] = useState<
+        { value: string; label: string }[]
+    >([]);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
+    const [categoriesError, setCategoriesError] = useState(false);
 
     const [listStatus, setListStatus] = useState([
         { value: 'SIN DATOS', label: 'SIN DATOS' },
@@ -62,6 +64,11 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                 !formData.name.trim() ||
                 !Number.isInteger(formData.category) ||
                 formData.category <= 0 ||
+                categoriesLoading ||
+                categoriesError ||
+                !listCategories.some(
+                    (item) => Number(item.value) === formData.category,
+                ) ||
                 !Number.isFinite(Number(formData.cost_price)) ||
                 Number(formData.cost_price) < 0 ||
                 !Number.isFinite(Number(formData.sale_price)) ||
@@ -125,6 +132,7 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
     };
 
     const getData = async () => {
+        setCategoriesLoading(true);
         try {
             const resp = await productCategoriesService.getAll();
             if (resp.error) {
@@ -133,14 +141,28 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
 
             const resp_status = await productStatusService.getAll();
             if (resp_status.error) {
-                throw resp.error;
+                throw resp_status.error;
             }
 
             const categories = resp?.data?.map((item: ProductCategories) => {
                 return { value: String(item?.id), label: item?.name };
             });
 
-            setListCategories(categories ?? []);
+            const options = categories ?? [];
+            if (
+                defaultData?.category &&
+                !options.some(
+                    (item: { value: string }) =>
+                        Number(item.value) === defaultData.category.id,
+                )
+            ) {
+                options.push({
+                    value: String(defaultData.category.id),
+                    label: `${defaultData.category.name} (inactiva, actual)`,
+                });
+            }
+            setListCategories(options);
+            setCategoriesError(false);
 
             const prod_status = resp_status?.data?.map(
                 (item: ProductStatus) => {
@@ -150,6 +172,7 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
 
             setListStatus(prod_status ?? []);
         } catch (error) {
+            setCategoriesError(true);
             console.error('Error al obtener datos:', error);
 
             setFeedback({
@@ -158,11 +181,13 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                 message:
                     'Verificá tu conexión e intentá nuevamente. Si el problema continúa, contactá al administrador.',
             });
+        } finally {
+            setCategoriesLoading(false);
         }
     };
 
     useEffect(() => {
-        getData();
+        void Promise.resolve().then(getData);
     }, []);
 
     return (
@@ -194,7 +219,21 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                             <Label>Categoría*</Label>
                             <Select
                                 options={listCategories}
-                                placeholder="Selecionar una opción"
+                                value={
+                                    formData.category
+                                        ? String(formData.category)
+                                        : ''
+                                }
+                                disabled={
+                                    categoriesLoading ||
+                                    categoriesError ||
+                                    listCategories.length === 0
+                                }
+                                placeholder={
+                                    categoriesLoading
+                                        ? 'Cargando...'
+                                        : 'Seleccionar una opción'
+                                }
                                 onChange={handleSelectChange}
                                 className="dark:bg-dark-900"
                             />
@@ -286,7 +325,16 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                 <Button size="sm" variant="outline" onClick={handleClose}>
                     Cerrar
                 </Button>
-                <Button size="sm" onClick={handleSubmit} disabled={isLoading}>
+                <Button
+                    size="sm"
+                    onClick={handleSubmit}
+                    disabled={
+                        isLoading ||
+                        categoriesLoading ||
+                        categoriesError ||
+                        listCategories.length === 0
+                    }
+                >
                     {isLoading && <IconSpinner />}
                     Guardar
                 </Button>

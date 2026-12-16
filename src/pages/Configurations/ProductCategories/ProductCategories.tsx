@@ -49,7 +49,7 @@ export default function ProductCategoriesView() {
             setFeedback(null);
             setIsLoading(true);
 
-            const resp = await productCategoriesService.getAll();
+            const resp = await productCategoriesService.getAll(true);
             if (resp.error) {
                 throw resp.error;
             }
@@ -98,7 +98,7 @@ export default function ProductCategoriesView() {
                 title="App Gym - Administration Configuration"
                 description="Panel de administracion para Configuración"
             />
-            <PageBreadcrumb pageTitle="Product Categories" />
+            <PageBreadcrumb pageTitle="Categorías de productos" />
             <div className="rounded-2xl border border-gray-200 bg-white px-5 py-7 dark:border-gray-800 dark:bg-white/3 xl:px-10 xl:py-12">
                 <div className="mx-auto w-full text-center mb-8">
                     <h3 className="mb-4 font-semibold text-gray-800 text-theme-xl dark:text-white/90 sm:text-2xl">
@@ -106,8 +106,7 @@ export default function ProductCategoriesView() {
                     </h3>
 
                     <p className="text-sm text-gray-500 dark:text-gray-400 sm:text-base">
-                        Se muestran las categorias de productos de la app, se
-                        puede Agregar o Editar.
+                        Administrá las categorías de productos de este gimnasio.
                     </p>
 
                     {feedback && (

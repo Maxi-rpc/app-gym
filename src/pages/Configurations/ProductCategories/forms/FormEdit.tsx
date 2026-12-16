@@ -26,6 +26,7 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
         id: defaultData?.id || 0,
         name: defaultData?.name || '',
         description: defaultData?.description || '',
+        active: defaultData?.active ?? true,
     });
     const handleClose = () => {
         setFeedback(null);
@@ -39,7 +40,7 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
             setIsLoading(true);
 
             // Validación básica
-            if (!formData.name) {
+            if (!formData.name.trim()) {
                 setFeedback({
                     variant: 'info',
                     title: 'Por favor completa todos los campos*',
@@ -48,7 +49,11 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                 return;
             }
 
-            const resp = await productCategoriesService.update(formData);
+            const resp = await productCategoriesService.update({
+                ...formData,
+                name: formData.name.trim(),
+                description: formData.description.trim(),
+            });
             if (resp.error) {
                 throw resp.error;
             }
@@ -122,6 +127,19 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                             rows={3}
                         />
                     </div>
+                    <label className="col-span-2 flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={formData.active}
+                            onChange={(event) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    active: event.target.checked,
+                                }))
+                            }
+                        />
+                        Categoría activa
+                    </label>
                 </div>
             </div>
             <div className="flex items-center gap-3 px-2 mt-6 justify-end">

@@ -148,6 +148,11 @@ export default function DataTable({ listData, searchText, onEdit }: Props) {
                         </th>
                         <th className="px-4 py-3 text-left">
                             <span className="font-semibold text-gray-700 dark:text-gray-300">
+                                Estado
+                            </span>
+                        </th>
+                        <th className="px-4 py-3 text-left">
+                            <span className="font-semibold text-gray-700 dark:text-gray-300">
                                 Acciones
                             </span>
                         </th>
@@ -177,6 +182,9 @@ export default function DataTable({ listData, searchText, onEdit }: Props) {
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
                                 {formatLocalDateTime(item.updated_at)}
+                            </td>
+                            <td className="px-4 py-3 text-sm">
+                                {item.active ? 'Activa' : 'Inactiva'}
                             </td>
                             <td className="px-4 py-3 text-sm">
                                 <div className="flex gap-2">

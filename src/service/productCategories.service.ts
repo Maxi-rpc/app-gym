@@ -5,7 +5,7 @@ import {
     UpdateProductCategoriesInput,
 } from './types/ProductCategories';
 
-async function getAll() {
+async function getAll(includeInactive = false) {
     const { data: sessionData, error: sessionError } =
         await supabase.auth.getSession();
 
@@ -16,7 +16,7 @@ async function getAll() {
 
     // 2) Invocar la Edge Function
     const { data, error } = await supabase.functions.invoke(
-        'get-product-categories-2',
+        includeInactive ? 'product-categories-2' : 'get-product-categories-2',
         {
             headers: {
                 Authorization: `Bearer ${session_token}`,
@@ -39,11 +39,12 @@ async function create(formData: CreateProductCategoriesInput) {
 
     // 2) Invocar la Edge Function
     const { data, error } = await supabase.functions.invoke(
-        'product-categories',
+        'product-categories-2',
         {
             body: {
                 name: formData.name,
                 description: formData.description,
+                active: formData.active,
             },
             headers: {
                 Authorization: `Bearer ${session_token}`,
@@ -66,12 +67,13 @@ async function update(formData: UpdateProductCategoriesInput) {
 
     // 2) Invocar la Edge Function
     const { data, error } = await supabase.functions.invoke(
-        'product-categories',
+        'product-categories-2',
         {
             body: {
                 id: formData.id || 0,
                 name: formData.name || '',
                 description: formData.description || '',
+                active: formData.active,
             },
             headers: {
                 Authorization: `Bearer ${session_token}`,

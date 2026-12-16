@@ -443,10 +443,7 @@ export default function App() {
                                     path="product-categories"
                                     element={
                                         <ProtectedRoute
-                                            requiredRoles={[
-                                                'Admin',
-                                                'Profesor',
-                                            ]}
+                                            requiredRoles={['Admin']}
                                         >
                                             <ConfigProductCategories />
                                         </ProtectedRoute>

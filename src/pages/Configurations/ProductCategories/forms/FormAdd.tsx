@@ -22,6 +22,7 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
     const [formData, setFormData] = useState({
         name: '',
         description: '',
+        active: true,
     });
 
     const handleClose = () => {
@@ -36,7 +37,7 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
             setIsLoading(true);
 
             // Validación básica
-            if (!formData.name) {
+            if (!formData.name.trim()) {
                 setFeedback({
                     variant: 'info',
                     title: 'Por favor completa todos los campos*',
@@ -45,7 +46,11 @@ export default function FormAdd({ onSubmit, onClose }: Props) {
                 return;
             }
 
-            const resp = await productCategoriesService.create(formData);
+            const resp = await productCategoriesService.create({
+                ...formData,
+                name: formData.name.trim(),
+                description: formData.description.trim(),
+            });
             if (resp.error) {
                 throw resp.error;
             }

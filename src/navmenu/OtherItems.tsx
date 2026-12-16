@@ -50,7 +50,7 @@ const otherItems: NavItem[] = [
             {
                 name: 'Categorías de productos',
                 path: '/configurations/product-categories',
-                requiredRoles: ['Admin', 'Profesor'],
+                requiredRoles: ['Admin'],
                 pro: false,
             },
             {
