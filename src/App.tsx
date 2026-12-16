@@ -463,10 +463,7 @@ export default function App() {
                                     path="images"
                                     element={
                                         <ProtectedRoute
-                                            requiredRoles={[
-                                                'Admin',
-                                                'Profesor',
-                                            ]}
+                                            requiredRoles={['Admin']}
                                         >
                                             <ConfigImages />
                                         </ProtectedRoute>

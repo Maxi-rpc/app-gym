@@ -17,6 +17,18 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-16 — Imágenes por gimnasio:** administración Admin de un logo y
+  múltiples banners mediante `images-2`, con bucket público y archivos JPG,
+  PNG o WebP de hasta 5 MiB. La migración crea o adapta la tabla y limita un
+  logo por gym; registros anteriores sin clasificar se conservan ocultos. Se
+  conservan los objetos reemplazados o eliminados para preservar URLs. QA
+  PGlite verificó migración, reejecución, unicidad y restricciones simuladas
+  de Storage. Build pasó; lint global mantiene 126 errores/12 advertencias y
+  formato global 76 archivos previos. Pendiente aplicar SQL, desplegar Edge,
+  probar navegador y Supabase reales y definir lectura para la futura vista;
+  el bucket es público. `back/` sigue ignorado por Git y el gym activo usa
+  CURRENT_GYM_SLUG.
+
 - **2026-12-16 — Estados de productos:** configuración restringida a Admin y
   solo lectura; servicio mantiene `get-product-status-2` para roles 1/2/3 y
   rechaza escrituras locales. Selector de estado en edición de producto muestra
@@ -309,13 +321,9 @@ CONSTRAINT IF EXISTS gym_memberships_profile_id_key;`, revisar RLS para el
    perfil actual, memberships, gyms y roles, y desplegar `get-profile-by-id-2`
    con sus helpers. `back/` está ignorado por Git, por lo que estos archivos no
    quedan versionados sin cambiar esa regla o agregarlos forzadamente.
-3. Aplicar el DDL de `public.images`, definir la FK de `gym_id` cuando exista
-   la entidad de gimnasios y desplegar la Edge Function `images`; validar en
-   integración el contrato:
-   GET `{ data: Image[] }`, POST/PUT multipart (`name`, `source` opcional,
-   `file` opcional; PUT con `id`) y DELETE `{ id }`.
-4. Considerar validar las URL de imagen que fallen antes de guardarlas y
-   liberar las previsualizaciones locales al reemplazarlas.
+3. Aplicar `20261216_gym_images.sql`, desplegar `images-2` y validar permisos,
+   Storage y aislamiento en Supabase; definir lectura para vistas futuras.
+4. Revisar y clasificar manualmente imágenes antiguas si existen.
 5. Abordar la línea base de lint y formato en una tarea separada.
 6. Desplegar las ocho funciones v2 de Clientes (incluido
    `_shared/gym-context.ts`) antes de publicar la SPA. Auditar y versionar la

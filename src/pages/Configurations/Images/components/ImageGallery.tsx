@@ -40,17 +40,22 @@ export default function ImageGallery({
                     className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
                 >
                     <img
-                        src={image.source}
+                        src={image.url}
                         alt={image.name}
                         className="h-48 w-full bg-gray-50 object-cover dark:bg-gray-800"
                     />
                     <div className="flex items-center justify-between gap-3 p-4">
-                        <p
-                            className="min-w-0 truncate text-sm font-medium text-gray-800 dark:text-white/90"
-                            title={image.name}
-                        >
-                            {image.name}
-                        </p>
+                        <div className="min-w-0">
+                            <p
+                                className="truncate text-sm font-medium text-gray-800 dark:text-white/90"
+                                title={image.name}
+                            >
+                                {image.name}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {image.kind === 'logo' ? 'Logo' : 'Banner'}
+                            </p>
+                        </div>
                         <div className="flex shrink-0 gap-2">
                             <button
                                 aria-label={`Editar ${image.name}`}

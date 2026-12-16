@@ -1,14 +1,17 @@
+export type ImageKind = 'logo' | 'banner';
+
 export interface Image {
     id: string;
     name: string;
-    source: string;
+    kind: ImageKind;
+    url: string;
     created_at?: string;
     updated_at?: string;
 }
 
 export interface CreateImageInput {
     name: string;
-    source?: string;
+    kind: ImageKind;
     file?: File;
 }
 

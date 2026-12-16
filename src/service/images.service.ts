@@ -25,7 +25,7 @@ function createFormData(input: CreateImageInput | UpdateImageInput) {
     const formData = new FormData();
 
     formData.append('name', input.name);
-    if (input.source) formData.append('source', input.source);
+    formData.append('kind', input.kind);
     if (input.file) formData.append('file', input.file);
     if ('id' in input) formData.append('id', input.id);
 
@@ -35,7 +35,7 @@ function createFormData(input: CreateImageInput | UpdateImageInput) {
 async function getAll() {
     const sessionToken = await getSessionToken();
     const { data, error } = await supabase.functions.invoke<ImagesListResponse>(
-        'images',
+        'images-2',
         {
             headers: { Authorization: `Bearer ${sessionToken}` },
             method: 'GET',
@@ -47,7 +47,7 @@ async function getAll() {
 
 async function create(input: CreateImageInput) {
     const sessionToken = await getSessionToken();
-    const { data, error } = await supabase.functions.invoke<Image>('images', {
+    const { data, error } = await supabase.functions.invoke<Image>('images-2', {
         body: createFormData(input),
         headers: { Authorization: `Bearer ${sessionToken}` },
         method: 'POST',
@@ -58,7 +58,7 @@ async function create(input: CreateImageInput) {
 
 async function update(input: UpdateImageInput) {
     const sessionToken = await getSessionToken();
-    const { data, error } = await supabase.functions.invoke<Image>('images', {
+    const { data, error } = await supabase.functions.invoke<Image>('images-2', {
         body: createFormData(input),
         headers: { Authorization: `Bearer ${sessionToken}` },
         method: 'PUT',
@@ -69,7 +69,7 @@ async function update(input: UpdateImageInput) {
 
 async function remove({ id }: DeleteImageInput) {
     const sessionToken = await getSessionToken();
-    const { data, error } = await supabase.functions.invoke<void>('images', {
+    const { data, error } = await supabase.functions.invoke<void>('images-2', {
         body: { id },
         headers: { Authorization: `Bearer ${sessionToken}` },
         method: 'DELETE',

@@ -62,7 +62,7 @@ const otherItems: NavItem[] = [
             {
                 name: 'Imágenes',
                 path: '/configurations/images',
-                requiredRoles: ['Admin', 'Profesor'],
+                requiredRoles: ['Admin'],
                 pro: false,
             },
         ],

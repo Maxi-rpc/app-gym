@@ -1,3 +1,4 @@
+import Alert from '../../../../components/ui/alert/Alert';
 import Button from '../../../../components/ui/button/Button';
 import { Modal } from '../../../../components/ui/modal';
 import type { Image } from '../../../../service/types/Images';
@@ -7,6 +8,7 @@ type Props = {
     onClose: () => void;
     onConfirm: () => Promise<void>;
     isDeleting: boolean;
+    error: string;
 };
 
 export default function DeleteImageModal({
@@ -14,6 +16,7 @@ export default function DeleteImageModal({
     onClose,
     onConfirm,
     isDeleting,
+    error,
 }: Props) {
     return (
         <Modal
@@ -26,9 +29,19 @@ export default function DeleteImageModal({
                     Eliminar imagen
                 </h4>
                 <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-                    ¿Querés eliminar “{image?.name}”? Esta acción eliminará la
-                    imagen guardada y no se puede deshacer.
+                    ¿Querés eliminar “{image?.name}” de la galería? El archivo
+                    permanecerá almacenado y las URL existentes seguirán
+                    funcionando.
                 </p>
+                {error && (
+                    <div className="mt-4">
+                        <Alert
+                            variant="error"
+                            title="No se pudo eliminar"
+                            message={error}
+                        />
+                    </div>
+                )}
                 <div className="mt-6 flex justify-end gap-3">
                     <Button
                         variant="outline"

@@ -32,6 +32,7 @@ export default function Images() {
     const [imageToDelete, setImageToDelete] = useState<Image | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
     const { isOpen, openModal, closeModal } = useModal();
 
     const loadImages = async (clearFeedback = true) => {
@@ -45,7 +46,7 @@ export default function Images() {
             setFeedback({
                 variant: 'error',
                 title: 'No se pudieron cargar las imágenes.',
-                message: getErrorMessage(error),
+                message: await getErrorMessage(error),
             });
         } finally {
             setIsLoading(false);
@@ -97,14 +98,9 @@ export default function Images() {
                 message: 'Los cambios ya fueron guardados.',
             });
             await loadImages(false);
+            return null;
         } catch (error) {
-            setFeedback({
-                variant: 'error',
-                title: selectedImage
-                    ? 'No se pudo actualizar la imagen.'
-                    : 'No se pudo crear la imagen.',
-                message: getErrorMessage(error),
-            });
+            return await getErrorMessage(error);
         } finally {
             setIsSaving(false);
         }
@@ -113,6 +109,7 @@ export default function Images() {
     const handleDelete = async () => {
         if (!imageToDelete) return;
         setIsDeleting(true);
+        setDeleteError('');
         try {
             const { error } = await imagesService.remove({
                 id: imageToDelete.id,
@@ -127,11 +124,7 @@ export default function Images() {
             });
             await loadImages(false);
         } catch (error) {
-            setFeedback({
-                variant: 'error',
-                title: 'No se pudo eliminar la imagen.',
-                message: getErrorMessage(error),
-            });
+            setDeleteError(await getErrorMessage(error));
         } finally {
             setIsDeleting(false);
         }
@@ -150,7 +143,8 @@ export default function Images() {
                         Galería de imágenes
                     </h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400 sm:text-base">
-                        Administrá las imágenes disponibles en la aplicación.
+                        Administrá el logo y los banners de tu gimnasio. Podés
+                        tener un logo y varios banners.
                     </p>
                     {feedback && (
                         <div className="mt-4 text-left">
@@ -223,7 +217,10 @@ export default function Images() {
                         images={filteredImages}
                         isLoading={isLoading}
                         onEdit={handleEdit}
-                        onDelete={setImageToDelete}
+                        onDelete={(image) => {
+                            setDeleteError('');
+                            setImageToDelete(image);
+                        }}
                     />
                 )}
             </div>
@@ -239,12 +236,32 @@ export default function Images() {
                 onClose={() => setImageToDelete(null)}
                 onConfirm={handleDelete}
                 isDeleting={isDeleting}
+                error={deleteError}
             />
         </div>
     );
 }
 
-function getErrorMessage(error: unknown) {
+async function getErrorMessage(error: unknown) {
+    if (
+        error &&
+        typeof error === 'object' &&
+        'context' in error &&
+        error.context instanceof Response
+    ) {
+        try {
+            const body: unknown = await error.context.clone().json();
+            if (
+                body &&
+                typeof body === 'object' &&
+                'error' in body &&
+                typeof body.error === 'string'
+            )
+                return body.error;
+        } catch {
+            // Fall back to the generic message if the response is not JSON.
+        }
+    }
     return error instanceof Error
         ? error.message
         : 'Intentá nuevamente en unos instantes.';

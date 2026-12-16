@@ -1,15 +1,18 @@
-import { ChangeEvent, FormEvent, useState } from 'react';
-
+import { ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import Alert from '../../../../components/ui/alert/Alert';
 import Button from '../../../../components/ui/button/Button';
 import { Modal } from '../../../../components/ui/modal';
-import type { CreateImageInput, Image } from '../../../../service/types/Images';
+import type {
+    CreateImageInput,
+    Image,
+    ImageKind,
+} from '../../../../service/types/Images';
 
 type Props = {
     isOpen: boolean;
     image: Image | null;
     onClose: () => void;
-    onSave: (payload: CreateImageInput) => Promise<void>;
+    onSave: (payload: CreateImageInput) => Promise<string | null>;
     isSaving: boolean;
 };
 type ContentProps = Omit<Props, 'isOpen'>;
@@ -34,50 +37,55 @@ export default function ImageFormModal({
         </Modal>
     );
 }
-
 function ImageFormContent({ image, onClose, onSave, isSaving }: ContentProps) {
     const [name, setName] = useState(image?.name ?? '');
-    const [url, setUrl] = useState(image?.source ?? '');
+    const [kind, setKind] = useState<ImageKind>(image?.kind ?? 'banner');
     const [file, setFile] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState(image?.source ?? '');
+    const [previewUrl, setPreviewUrl] = useState(image?.url ?? '');
     const [error, setError] = useState('');
-
+    useEffect(() => {
+        if (!previewUrl.startsWith('blob:')) return;
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [previewUrl]);
     const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const selectedFile = event.target.files?.[0] ?? null;
-        if (selectedFile && !selectedFile.type.startsWith('image/')) {
-            setError('El archivo seleccionado debe ser una imagen.');
+        const selected = event.target.files?.[0] ?? null;
+        if (
+            selected &&
+            (!['image/jpeg', 'image/png', 'image/webp'].includes(
+                selected.type,
+            ) ||
+                selected.size > 5 * 1024 * 1024)
+        ) {
+            setError('Seleccioná una imagen JPG, PNG o WebP de hasta 5 MiB.');
+            event.target.value = '';
+            setFile(null);
+            setPreviewUrl(image?.url ?? '');
             return;
         }
         setError('');
-        setFile(selectedFile);
-        setUrl('');
-        setPreviewUrl(selectedFile ? URL.createObjectURL(selectedFile) : '');
+        setFile(selected);
+        setPreviewUrl(
+            selected ? URL.createObjectURL(selected) : (image?.url ?? ''),
+        );
     };
-
-    const handleUrlChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const source = event.target.value;
-        setError('');
-        setUrl(source);
-        setFile(null);
-        setPreviewUrl(source);
-    };
-
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const source = url.trim();
-        if (!file && !source) {
-            setError(
-                'Seleccioná un archivo de imagen o ingresá una URL antes de guardar.',
-            );
+        if (!name.trim()) {
+            setError('Ingresá un nombre para la imagen.');
             return;
         }
-        await onSave({
-            name: name.trim() || 'Imagen sin nombre',
-            source: source || undefined,
+        if (!image && !file) {
+            setError('Seleccioná un archivo de imagen.');
+            return;
+        }
+        setError('');
+        const message = await onSave({
+            name: name.trim(),
+            kind,
             file: file ?? undefined,
         });
+        if (message) setError(message);
     };
-
     return (
         <div className="max-h-[90vh] overflow-y-auto p-6 dark:bg-gray-900 lg:p-11">
             <div className="mb-6 pr-12">
@@ -85,12 +93,17 @@ function ImageFormContent({ image, onClose, onSave, isSaving }: ContentProps) {
                     {image ? 'Editar imagen' : 'Agregar imagen'}
                 </h4>
                 <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                    Los cambios se guardarán en la galería de imágenes.
+                    Podés tener un logo y varios banners. Para reemplazar el
+                    logo, editalo y seleccioná un archivo nuevo.
                 </p>
             </div>
             {error && (
                 <div className="mb-5">
-                    <Alert variant="error" title={error} message="" />
+                    <Alert
+                        variant="error"
+                        title="No se pudo guardar"
+                        message={error}
+                    />
                 </div>
             )}
             <form className="space-y-5" onSubmit={handleSubmit}>
@@ -104,44 +117,50 @@ function ImageFormContent({ image, onClose, onSave, isSaving }: ContentProps) {
                     <input
                         id="image-name"
                         value={name}
+                        maxLength={100}
                         onChange={(event) => setName(event.target.value)}
-                        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                         placeholder="Ej.: Logo principal"
                     />
                 </div>
                 <div>
                     <label
                         className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                        htmlFor="image-file"
+                        htmlFor="image-kind"
                     >
-                        Archivo de imagen
+                        Tipo
                     </label>
-                    <input
-                        id="image-file"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                        className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-brand-600 hover:file:bg-brand-100 dark:text-gray-400 dark:file:bg-white/[0.03] dark:file:text-brand-400"
-                    />
-                </div>
-                <div className="relative py-1 text-center text-xs text-gray-400 before:absolute before:left-0 before:top-1/2 before:h-px before:w-[45%] before:bg-gray-200 after:absolute after:right-0 after:top-1/2 after:h-px after:w-[45%] after:bg-gray-200 dark:before:bg-gray-700 dark:after:bg-gray-700">
-                    o
+                    <select
+                        id="image-kind"
+                        value={kind}
+                        onChange={(event) =>
+                            setKind(event.target.value as ImageKind)
+                        }
+                        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                    >
+                        <option value="logo">Logo</option>
+                        <option value="banner">Banner</option>
+                    </select>
                 </div>
                 <div>
                     <label
                         className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                        htmlFor="image-url"
+                        htmlFor="image-file"
                     >
-                        URL de la imagen
+                        {image
+                            ? 'Reemplazar archivo (opcional)'
+                            : 'Archivo de imagen'}
                     </label>
                     <input
-                        id="image-url"
-                        type="url"
-                        value={url}
-                        onChange={handleUrlChange}
-                        className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                        placeholder="https://ejemplo.com/imagen.jpg"
+                        id="image-file"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleFileChange}
+                        className="block w-full text-sm text-gray-500 file:mr-4 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-brand-600 dark:text-gray-400"
                     />
+                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                        JPG, PNG o WebP; máximo 5 MiB.
+                    </p>
                 </div>
                 {previewUrl && (
                     <div>
@@ -152,11 +171,6 @@ function ImageFormContent({ image, onClose, onSave, isSaving }: ContentProps) {
                             src={previewUrl}
                             alt="Previsualización de la imagen"
                             className="h-48 w-full rounded-xl border border-gray-200 object-contain dark:border-gray-700"
-                            onError={() =>
-                                setError(
-                                    'No se pudo cargar la imagen indicada. Verificá la URL.',
-                                )
-                            }
                         />
                     </div>
                 )}
