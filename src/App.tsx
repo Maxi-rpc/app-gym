@@ -453,10 +453,7 @@ export default function App() {
                                     path="product-status"
                                     element={
                                         <ProtectedRoute
-                                            requiredRoles={[
-                                                'Admin',
-                                                'Profesor',
-                                            ]}
+                                            requiredRoles={['Admin']}
                                         >
                                             <ConfigProductStatus />
                                         </ProtectedRoute>

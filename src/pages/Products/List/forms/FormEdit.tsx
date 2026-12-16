@@ -313,6 +313,7 @@ export default function FormEdit({ onSubmit, onClose, defaultData }: Props) {
                             <Label>Estado*</Label>
                             <Select
                                 options={listStatus}
+                                value={String(formData.status)}
                                 placeholder="Selecionar una opción"
                                 onChange={handleSelectChangeStatus}
                                 className="dark:bg-dark-900"

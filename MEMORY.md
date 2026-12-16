@@ -17,6 +17,16 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-16 — Estados de productos:** configuración restringida a Admin y
+  solo lectura; servicio mantiene `get-product-status-2` para roles 1/2/3 y
+  rechaza escrituras locales. Selector de estado en edición de producto muestra
+  el valor guardado. Usuario confirmó que `product_status.id = 1` es activo.
+  Backend y esquema no cambiaron. Build, Prettier focalizado y diff-check
+  pasaron; lint global mantiene 126 errores/12 advertencias y formato global
+  76 archivos existentes. QA hizo revisión estática, sin navegador ni Supabase
+  remoto. La función legacy `product-status` conserva POST/PUT con service_role:
+  bloquearla o retirarla y auditar RLS directo antes de garantizar inmutabilidad.
+
 - **2026-12-16 — Categorías por gimnasio:** migración SQL local agrega
   `gym_id`, `active`, unicidad por gym, FK compuesta y trigger de asignación
   con bloqueo. Una categoría inactiva no puede asignarse a nuevos productos,
