@@ -17,6 +17,16 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-21 — Imágenes en terminal:** `get-terminal-images-2` ofrece
+  lectura pública del logo y banners del gimnasio activo configurado. La terminal
+  muestra banners también en móvil y usa logo TailAdmin si falta o falla el logo;
+  actualiza datos periódicamente sin bloquear asistencia. Build, lint y formato
+  focalizados pasaron; lint y formato globales mantienen fallos previos. QA hizo
+  revisión estática, sin navegador ni Supabase real. Pendiente aplicar migración
+  anterior de imágenes, desplegar la función pública sin verificación JWT y
+  validar terminal anónima, permisos y dispositivos. `back/` está ignorado por
+  Git; CURRENT_GYM_SLUG sigue fijo.
+
 - **2026-12-16 — Imágenes por gimnasio:** administración Admin de un logo y
   múltiples banners mediante `images-2`, con bucket público y archivos JPG,
   PNG o WebP de hasta 5 MiB. La migración crea o adapta la tabla y limita un

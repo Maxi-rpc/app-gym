@@ -9,19 +9,27 @@ export type CarouselSlide = {
 
 export type CarouselProps = {
     slides: CarouselSlide[];
+    onImageError?: (src: string) => void;
     autoplay?: boolean;
     autoplayInterval?: number;
 };
 
 export default function Carousel({
     slides,
+    onImageError,
     autoplay = true,
     autoplayInterval = 5000,
 }: CarouselProps) {
     const [activeSlide, setActiveSlide] = useState(0);
+    const [paused, setPaused] = useState(false);
 
     useEffect(() => {
-        if (!autoplay || slides.length < 2) {
+        if (
+            !autoplay ||
+            paused ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+            slides.length < 2
+        ) {
             return;
         }
 
@@ -32,13 +40,9 @@ export default function Carousel({
         }, autoplayInterval);
 
         return () => window.clearInterval(interval);
-    }, [autoplay, autoplayInterval, slides.length]);
+    }, [autoplay, paused, autoplayInterval, slides.length]);
 
-    useEffect(() => {
-        if (activeSlide >= slides.length) {
-            setActiveSlide(0);
-        }
-    }, [activeSlide, slides.length]);
+    const visibleSlide = activeSlide < slides.length ? activeSlide : 0;
 
     if (slides.length === 0) {
         return null;
@@ -56,18 +60,23 @@ export default function Carousel({
             <div className="h-full overflow-hidden">
                 <div
                     className="flex h-full transition-transform duration-500 ease-in-out motion-reduce:transition-none"
-                    style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+                    style={{ transform: `translateX(-${visibleSlide * 100}%)` }}
                     aria-live="off"
                 >
                     {slides.map((slide, index) => (
                         <div
                             key={slide.src}
                             className="h-full w-full shrink-0"
-                            aria-hidden={activeSlide !== index}
+                            aria-hidden={visibleSlide !== index}
                         >
                             <img
                                 className="h-full w-full object-cover"
-                                src={publicAsset(slide.src)}
+                                src={
+                                    /^https?:\/\//i.test(slide.src)
+                                        ? slide.src
+                                        : publicAsset(slide.src)
+                                }
+                                onError={() => onImageError?.(slide.src)}
                                 alt={slide.alt}
                                 loading={index === 0 ? 'eager' : 'lazy'}
                             />
@@ -78,9 +87,18 @@ export default function Carousel({
 
             {slides.length > 1 && (
                 <>
+                    {autoplay && (
+                        <button
+                            type="button"
+                            onClick={() => setPaused(!paused)}
+                            className="absolute right-3 top-3 z-10 rounded bg-white p-2 text-gray-800"
+                        >
+                            {paused ? 'Reproducir' : 'Pausar'}
+                        </button>
+                    )}
                     <button
                         type="button"
-                        onClick={() => showSlide(activeSlide - 1)}
+                        onClick={() => showSlide(visibleSlide - 1)}
                         aria-label="Mostrar imagen anterior"
                         className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-gray-800 shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:bg-gray-900/90 dark:text-white dark:hover:bg-gray-900"
                     >
@@ -101,7 +119,7 @@ export default function Carousel({
                     </button>
                     <button
                         type="button"
-                        onClick={() => showSlide(activeSlide + 1)}
+                        onClick={() => showSlide(visibleSlide + 1)}
                         aria-label="Mostrar imagen siguiente"
                         className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-gray-800 shadow-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:bg-gray-900/90 dark:text-white dark:hover:bg-gray-900"
                     >
@@ -132,7 +150,7 @@ export default function Carousel({
                                 onClick={() => showSlide(index)}
                                 aria-label={`Mostrar imagen ${index + 1}`}
                                 aria-current={
-                                    activeSlide === index ? 'true' : undefined
+                                    visibleSlide === index ? 'true' : undefined
                                 }
                                 className={`size-2.5 rounded-full border border-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                                     activeSlide === index

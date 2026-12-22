@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '../../../utils/supabase';
+import type { TerminalBrand } from './Layout';
 import { Link } from 'react-router';
 
 import Layout from './Layout';
@@ -20,6 +22,32 @@ import { validateArgentineDNI } from '../../../utils/validation';
 import { publicAsset } from '../../../utils/publicAsset';
 
 export default function Terminal() {
+    const [brand, setBrand] = useState<TerminalBrand | null>(null);
+    const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+    useEffect(() => {
+        let mounted = true;
+        let latestRequest = 0;
+        const refresh = async () => {
+            const request = ++latestRequest;
+            const { data, error } = await supabase.functions.invoke<{
+                data: TerminalBrand;
+            }>('get-terminal-images-2', { method: 'GET' });
+            if (mounted && request === latestRequest && !error && data?.data)
+                setBrand(data.data);
+        };
+        void refresh();
+        const timer = window.setInterval(refresh, 300000);
+        const onFocus = () => {
+            void refresh();
+        };
+        window.addEventListener('focus', onFocus);
+        return () => {
+            mounted = false;
+            window.clearInterval(timer);
+            window.removeEventListener('focus', onFocus);
+        };
+    }, []);
+
     const [feedback, setFeedback] = useState<Feedback>(null);
     const [isLoading, setIsLoading] = useState(false);
 
@@ -173,7 +201,7 @@ export default function Terminal() {
                 title="App Gym - Administration Asistencias"
                 description="Panel de administracion para Asistencias"
             />
-            <Layout>
+            <Layout banners={brand?.banners ?? []}>
                 <div className="flex flex-col flex-1">
                     <div className="mx-auto w-full max-w-md pt-10">
                         <Link
@@ -187,17 +215,40 @@ export default function Terminal() {
                     <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
                         <div>
                             <div className="flex justify-center w-full mb-5 sm:mb-8">
-                                <img
-                                    className="w-60"
-                                    alt="logo"
-                                    src={publicAsset(
-                                        'images/logo/logo_2_sin_fondo.png',
-                                    )}
-                                />
+                                {brand?.logo?.url &&
+                                brand.logo.url !== failedLogoUrl ? (
+                                    <img
+                                        className="w-60"
+                                        alt={brand.logo.name}
+                                        src={brand.logo.url}
+                                        onError={() =>
+                                            setFailedLogoUrl(brand.logo!.url)
+                                        }
+                                    />
+                                ) : (
+                                    <>
+                                        <img
+                                            className="w-60 dark:hidden"
+                                            alt="TailAdmin"
+                                            src={publicAsset(
+                                                'images/logo/logo.svg',
+                                            )}
+                                        />
+                                        <img
+                                            className="hidden w-60 dark:block"
+                                            alt="TailAdmin"
+                                            src={publicAsset(
+                                                'images/logo/logo-dark.svg',
+                                            )}
+                                        />
+                                    </>
+                                )}
                             </div>
                             <div className="mb-5 sm:mb-8">
                                 <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-                                    Bienvenido a Degani Gym
+                                    {brand?.gymName
+                                        ? `Bienvenido a ${brand.gymName}`
+                                        : 'Bienvenido'}
                                 </h1>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                     ¡Escanea tu cod QR o Introduce tu DNI!
