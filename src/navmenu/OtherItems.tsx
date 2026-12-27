@@ -60,6 +60,12 @@ const otherItems: NavItem[] = [
                 pro: false,
             },
             {
+                name: 'Carrusel de terminal',
+                path: '/configurations/terminal-banners',
+                requiredRoles: ['Admin'],
+                pro: false,
+            },
+            {
                 name: 'Imágenes',
                 path: '/configurations/images',
                 requiredRoles: ['Admin'],

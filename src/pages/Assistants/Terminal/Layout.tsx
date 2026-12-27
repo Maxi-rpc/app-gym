@@ -31,8 +31,8 @@ export default function AuthLayout({
             <div className="relative flex flex-col justify-center w-full min-h-screen lg:flex-row dark:bg-gray-900 sm:p-0">
                 {children}
                 {visibleBanners.length > 0 && (
-                    <div className="grid h-64 w-full items-center bg-brand-950 dark:bg-white/5 lg:h-screen lg:w-1/2">
-                        <div className="relative z-1 flex h-[90%] w-[90%] items-center justify-center justify-self-center">
+                    <div className="flex h-64 w-full shrink-0 items-center justify-center bg-brand-950 dark:bg-white/5 lg:h-screen lg:w-1/2">
+                        <div className="relative z-1 flex h-[90%] min-h-0 w-[90%] min-w-0 items-center justify-center overflow-hidden">
                             <Carousel
                                 onImageError={(url) =>
                                     setFailed((current) => [...current, url])

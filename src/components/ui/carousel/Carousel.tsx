@@ -70,7 +70,7 @@ export default function Carousel({
                             aria-hidden={visibleSlide !== index}
                         >
                             <img
-                                className="h-full w-full object-cover"
+                                className="h-full w-full bg-gray-900 object-contain"
                                 src={
                                     /^https?:\/\//i.test(slide.src)
                                         ? slide.src

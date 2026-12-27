@@ -17,6 +17,23 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-27 — Encuadre del banner en terminal:** el contenedor del carrusel
+  limita su altura y muestra la imagen completa con `object-contain`, también
+  en la previsualización. Queda pendiente comprobación visual en navegador con
+  imágenes reales de distintas proporciones.
+
+- **2026-12-22 — Carrusel de terminal:** selección y orden de banners por gym
+  mediante vista Admin y `terminal-banners-2`, con vista previa y borrador de
+  sesión. Migración preserva banners visibles, nuevos quedan ocultos, RPC guarda
+  atómicamente y detecta versión obsoleta; terminal lee solo seleccionados. QA
+  PGlite simuló migración/reejecución, orden, rechazos, cambios de tipo y dos
+  gyms. Build y verificaciones focalizadas pasaron; lint global 125 errores y
+  12 advertencias previos, formato global 73 archivos previos. Pendiente aplicar
+  migración y desplegar tres Edge Functions; validar navegador, Supabase y
+  concurrencia real. Ante deadlock PostgreSQL aborta una operación con conflicto
+  recuperable. La navegación SPA no advierte en todos los enlaces: conserva el
+  borrador en sessionStorage mientras la versión coincida. `back/` está ignorado.
+
 - **2026-12-21 — Imágenes en terminal:** `get-terminal-images-2` ofrece
   lectura pública del logo y banners del gimnasio activo configurado. La terminal
   muestra banners también en móvil y usa logo TailAdmin si falta o falla el logo;

@@ -57,6 +57,7 @@ import ConfigServices from './pages/Configurations/Services/Services';
 import ConfigProductCategories from './pages/Configurations/ProductCategories/ProductCategories';
 import ConfigProductStatus from './pages/Configurations/ProductStatus/ProductStatus';
 import ConfigImages from './pages/Configurations/Images/Images';
+import TerminalBanners from './pages/Configurations/Images/TerminalBanners';
 
 export default function App() {
     return (
@@ -456,6 +457,16 @@ export default function App() {
                                             requiredRoles={['Admin']}
                                         >
                                             <ConfigProductStatus />
+                                        </ProtectedRoute>
+                                    }
+                                />
+                                <Route
+                                    path="terminal-banners"
+                                    element={
+                                        <ProtectedRoute
+                                            requiredRoles={['Admin']}
+                                        >
+                                            <TerminalBanners />
                                         </ProtectedRoute>
                                     }
                                 />
