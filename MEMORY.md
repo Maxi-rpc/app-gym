@@ -17,6 +17,20 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-30 — Guía de despliegue:** slug confirmado por el usuario.
+  El inventario local por imports incluye el resolver nuevo y 49 funciones
+  v2, incluida la terminal anterior. Lista con dependencias en
+  `back/migrations/20261230_gym_domains_deploy.md`. Sin cambios remotos.
+
+- **2026-12-30 — Dominios, etapa 1:** migración local de `gym_domains`,
+  resolver público y resolución compartida por origen y ruta para perfil,
+  funciones con contexto y terminal. GitHub Pages y localhost usan
+  `/app-gym/`. Build, Deno check y controles focalizados correctos.
+  PGlite validó la migración y se simularon solicitudes de la SPA y
+  resolución con membresías y roles. Lint global conserva 125 errores y
+  12 advertencias, formato global 72 archivos. Pendiente aplicar SQL y
+  desplegar según README. No se verificó Supabase remoto.
+
 - **2026-12-30 — Diseño de carrusel de terminal:** tarjeta unificada con la
   galería de imágenes y previsualización en pestañas accesibles para escritorio
   y celular. QA comprobó visualmente modo claro/oscuro, teclado, cambio de
@@ -365,10 +379,8 @@ profile_id)`. La función antigua y los consumidores legacy de `user_roles`
   `back/schemas/supabaseSchemas.sql` antes de implementarse.
 - QA documenta pruebas manuales mientras no exista un script de pruebas
   automatizadas.
-- Un perfil puede pertenecer a varios gimnasios. En el despliegue actual, el
-  backend fija el tenant por `CURRENT_GYM_SLUG=degany-gym`; una futura app
-  multi-tenant compartida requerirá un mapeo de subdominio confiable o un
-  selector/persistencia explícita del gym activo.
+- Un perfil puede pertenecer a varios gimnasios. El contexto compartido
+  valida su membresía y roles para el gimnasio resuelto en cada petición.
 
 ## Próximos pasos
 
