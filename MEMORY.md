@@ -17,6 +17,16 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-30 — Presentación de terminal:** móvil con botón y diálogo DNI,
+  banner vertical y deslizamiento; escritorio con DNI y banners en columnas.
+  QR y cámara se retiraron de la interfaz, sin cambiar backend. La confirmación
+  indica registro, no autorización de acceso; el usuario solicita implementar
+  mensajes explícitos de permitido/denegado en una etapa posterior. QA probó
+  navegador a 390x844 y 1280x800, foco, Escape y DNI vacío, sin registrar una
+  asistencia. Build y controles focalizados pasaron; lint global mantiene 125
+  errores/12 advertencias y formato global 73 archivos previos. Pendiente probar
+  DNI real, teclado virtual y gesto táctil en dispositivo.
+
 - **2026-12-27 — Encuadre del banner en terminal:** el contenedor del carrusel
   limita su altura y muestra la imagen completa con `object-contain`, también
   en la previsualización. Queda pendiente comprobación visual en navegador con

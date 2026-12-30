@@ -1,29 +1,158 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '../../../utils/supabase';
-import type { TerminalBrand } from './Layout';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-
-import Layout from './Layout';
 import PageMeta from '../../../components/common/PageMeta';
-
-import { ChevronLeftIcon } from '../../../icons';
-import Form from '../../../components/form/Form';
-import Label from '../../../components/form/Label';
-import Input from '../../../components/form/input/InputField';
-import Button from '../../../components/ui/button/Button';
 import Alert from '../../../components/ui/alert/Alert';
-import { Feedback } from '../../../components/ui/alert/types/AlertFeedback';
-import ButtonQr from './ButtonQr';
+import Button from '../../../components/ui/button/Button';
 import IconSpinner from '../../../components/ui/button/IconSpinner';
-
 import { attendanceService } from '../../../service/attendance.service';
-
-import { validateArgentineDNI } from '../../../utils/validation';
 import { publicAsset } from '../../../utils/publicAsset';
+import { supabase } from '../../../utils/supabase';
+import { validateArgentineDNI } from '../../../utils/validation';
+import Layout, { type TerminalBrand } from './Layout';
+
+type Notice = {
+    variant: 'success' | 'warning' | 'error';
+    title: string;
+    message: string;
+} | null;
+
+type AttendanceFormProps = {
+    inputId: string;
+    dni: string;
+    setDni: (value: string) => void;
+    loading: boolean;
+    notice: Notice;
+    onSubmit: () => void;
+};
+
+function AttendanceForm({
+    inputId,
+    dni,
+    setDni,
+    loading,
+    notice,
+    onSubmit,
+}: AttendanceFormProps) {
+    return (
+        <form
+            className="space-y-5"
+            onSubmit={(event) => {
+                event.preventDefault();
+                onSubmit();
+            }}
+        >
+            <div aria-live="polite" aria-atomic="true">
+                {notice && (
+                    <Alert
+                        variant={notice.variant}
+                        title={notice.title}
+                        message={notice.message}
+                    />
+                )}
+            </div>
+            <div>
+                <label
+                    htmlFor={inputId}
+                    className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                    DNI
+                </label>
+                <input
+                    id={inputId}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={8}
+                    value={dni}
+                    onChange={(event) => setDni(event.target.value)}
+                    disabled={loading}
+                    aria-describedby={`${inputId}-hint`}
+                    className="h-12 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-gray-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-gray-700 dark:text-white"
+                />
+                <p
+                    id={`${inputId}-hint`}
+                    className="mt-2 text-sm text-gray-500 dark:text-gray-400"
+                >
+                    Ingresá tu DNI de 7 u 8 dígitos, sin puntos.
+                </p>
+            </div>
+            <Button className="w-full" type="submit" disabled={loading}>
+                {loading ? (
+                    <>
+                        <IconSpinner /> Registrando...
+                    </>
+                ) : (
+                    'Registrar asistencia'
+                )}
+            </Button>
+        </form>
+    );
+}
+
+type AttendanceDialogProps = AttendanceFormProps & { onClose: () => void };
+function AttendanceDialog({ onClose, ...formProps }: AttendanceDialogProps) {
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const previousFocus = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        previousFocus.current =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+        dialog?.showModal();
+        dialog?.querySelector<HTMLInputElement>('input')?.focus();
+        return () => {
+            dialog?.close();
+            if (previousFocus.current?.getClientRects().length) {
+                previousFocus.current.focus();
+            } else {
+                document.getElementById('desktop-dni')?.focus();
+            }
+        };
+    }, []);
+    return (
+        <dialog
+            ref={dialogRef}
+            aria-labelledby="attendance-dialog-title"
+            onCancel={(event) => {
+                event.preventDefault();
+                if (!formProps.loading) onClose();
+            }}
+            className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-3xl bg-white p-6 shadow-xl backdrop:bg-black/60 dark:bg-gray-900 sm:inset-0 sm:m-auto sm:max-w-md sm:rounded-3xl"
+        >
+            <div className="mx-auto max-h-[85dvh] max-w-md overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+                <div className="mb-5 flex items-center justify-between gap-4">
+                    <h2
+                        id="attendance-dialog-title"
+                        className="text-xl font-semibold text-gray-900 dark:text-white"
+                    >
+                        Registrar asistencia
+                    </h2>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        disabled={formProps.loading}
+                        aria-label="Cerrar"
+                        className="rounded-lg px-3 py-2 text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:text-gray-200"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <AttendanceForm {...formProps} />
+            </div>
+        </dialog>
+    );
+}
 
 export default function Terminal() {
     const [brand, setBrand] = useState<TerminalBrand | null>(null);
     const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+    const [dni, setDni] = useState('');
+    const [notice, setNotice] = useState<Notice>(null);
+    const [loading, setLoading] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const submitting = useRef(false);
+
     useEffect(() => {
         let mounted = true;
         let latestRequest = 0;
@@ -48,287 +177,165 @@ export default function Terminal() {
         };
     }, []);
 
-    const [feedback, setFeedback] = useState<Feedback>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    useEffect(() => {
+        if (!notice) return;
+        const timer = window.setTimeout(() => setNotice(null), 7000);
+        return () => window.clearTimeout(timer);
+    }, [notice]);
 
-    const [formData, setFormData] = useState({ qr: '', dni: '' });
-
-    const [error, setError] = useState('');
-
-    const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = event.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
-    };
-
-    const autoClose = () => {
-        setTimeout(() => {
-            setFeedback(null);
-        }, 7000);
-    };
-
-    const handleSubmit = async () => {
-        setFeedback(null);
-        setError('');
-        setIsLoading(true);
-
-        const qr = formData.qr.trim();
-        const dni = formData.dni.trim();
-
-        // Validación básica
-        if (!qr && !dni) {
-            setError('Por favor completa uno de los campos QR o DNI.');
-            setIsLoading(false);
-            return;
-        }
-
-        // Validación dni
-        if (dni && !validateArgentineDNI(dni)) {
-            setError('El campo DNI debe ser solo números.');
-            setIsLoading(false);
-            return;
-        }
-
-        const body = {
-            qr_token: qr,
-            dni: dni,
-            check_in_at: new Date().toISOString(),
+    useEffect(() => {
+        if (!dialogOpen) return;
+        const desktop = window.matchMedia('(min-width: 1024px)');
+        const onChange = (event: MediaQueryListEvent) => {
+            if (event.matches && !submitting.current) {
+                setDialogOpen(false);
+                setDni('');
+                setNotice(null);
+            }
         };
+        desktop.addEventListener('change', onChange);
+        return () => desktop.removeEventListener('change', onChange);
+    }, [dialogOpen]);
 
-        try {
-            const resp = await attendanceService.registerTerminal(body);
-            console.log('resp', resp.data);
-            if (resp.error) throw resp.error;
-
-            if (resp.data?.error) {
-                setFeedback({
-                    variant: 'warning',
-                    title: resp.data?.error,
-                    message: '',
-                });
-            }
-
-            if (resp.data?.success) {
-                setFeedback({
-                    variant: 'success',
-                    title: resp.data?.data,
-                    message: resp.data?.message,
-                });
-            }
-        } catch (err) {
-            console.log('resp', err);
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : 'Error al registrar asistencia',
-            );
-        } finally {
-            setIsLoading(false);
-            setFormData({ qr: '', dni: '' });
-            autoClose();
-        }
+    const closeDialog = () => {
+        if (submitting.current) return;
+        setDialogOpen(false);
+        setDni('');
+        setNotice(null);
     };
-
-    const handleSave = async (qrValue: string) => {
-        setFeedback(null);
-        setError('');
-        setIsLoading(true);
-
-        const qr = qrValue.trim();
-        const dni = formData.dni.trim();
-
-        // Validación básica
-        if (!qr && !dni) {
-            setError('Por favor completa uno de los campos QR o DNI.');
-            setIsLoading(false);
+    const register = async () => {
+        if (submitting.current) return;
+        const value = dni.trim();
+        if (!validateArgentineDNI(value)) {
+            setNotice({
+                variant: 'warning',
+                title: 'DNI inválido',
+                message: 'Ingresá 7 u 8 números, sin puntos.',
+            });
             return;
         }
-
-        // Validación dni
-        if (dni && !validateArgentineDNI(dni)) {
-            setError('El campo DNI debe ser solo números.');
-            setIsLoading(false);
-            return;
-        }
-
-        const body = {
-            qr_token: qr,
-            dni: dni,
-            check_in_at: new Date().toISOString(),
-        };
-
+        submitting.current = true;
+        setLoading(true);
+        setNotice(null);
         try {
-            const resp = await attendanceService.registerTerminal(body);
-
-            if (resp.error) throw resp.error;
-
-            if (resp.data?.error) {
-                setFeedback({
-                    variant: 'warning',
-                    title: resp.data?.error,
-                    message: resp.data?.error,
-                });
-            }
-
-            if (resp.data?.success) {
-                setFeedback({
+            const { data, error } = await attendanceService.registerTerminal({
+                dni: value,
+                check_in_at: new Date().toISOString(),
+            });
+            if (error) throw error;
+            if (data?.success === true) {
+                setNotice({
                     variant: 'success',
-                    title: resp.data?.data,
-                    message: resp.data?.message,
+                    title: 'Asistencia registrada',
+                    message: 'Tu asistencia fue registrada.',
+                });
+            } else {
+                setNotice({
+                    variant: 'warning',
+                    title: 'No se pudo registrar',
+                    message:
+                        typeof data?.message === 'string'
+                            ? data.message
+                            : 'Revisá tus datos o consultá en recepción.',
                 });
             }
-        } catch (error) {
-            console.error('Error No se puede obtener datos', error);
-
-            setFeedback({
+        } catch {
+            setNotice({
                 variant: 'error',
-                title: 'No se puede obtener datos',
+                title: 'No se pudo registrar',
                 message:
-                    'Verificá tu conexión e intentá nuevamente. Si el problema continúa, contactá al administrador.',
+                    'Verificá tus datos y conexión, o consultá en recepción.',
             });
         } finally {
-            setIsLoading(false);
-            setFormData({ qr: '', dni: '' });
-            autoClose();
+            setDni('');
+            setLoading(false);
+            submitting.current = false;
         }
     };
+    const formProps = {
+        dni,
+        setDni,
+        loading,
+        notice,
+        onSubmit: () => void register(),
+    };
+    const logo =
+        brand?.logo?.url && brand.logo.url !== failedLogoUrl ? (
+            <img
+                className="h-full w-full object-contain"
+                alt={brand.logo.name}
+                src={brand.logo.url}
+                onError={() => setFailedLogoUrl(brand.logo!.url)}
+            />
+        ) : (
+            <>
+                <img
+                    className="h-full w-full object-contain dark:hidden"
+                    alt="TailAdmin"
+                    src={publicAsset('images/logo/logo.svg')}
+                />
+                <img
+                    className="hidden h-full w-full object-contain dark:block"
+                    alt="TailAdmin"
+                    src={publicAsset('images/logo/logo-dark.svg')}
+                />
+            </>
+        );
 
     return (
-        <div>
+        <>
             <PageMeta
-                title="App Gym - Administration Asistencias"
-                description="Panel de administracion para Asistencias"
+                title="Terminal de asistencia"
+                description="Registro de asistencia del gimnasio"
             />
             <Layout banners={brand?.banners ?? []}>
-                <div className="flex flex-col flex-1">
-                    <div className="mx-auto w-full max-w-md pt-10">
-                        <Link
-                            to="/"
-                            className="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-                        >
-                            <ChevronLeftIcon className="size-5 rtl:rotate-180" />
-                            Inicio
-                        </Link>
-                    </div>
-                    <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
-                        <div>
-                            <div className="flex justify-center w-full mb-5 sm:mb-8">
-                                {brand?.logo?.url &&
-                                brand.logo.url !== failedLogoUrl ? (
-                                    <img
-                                        className="w-60"
-                                        alt={brand.logo.name}
-                                        src={brand.logo.url}
-                                        onError={() =>
-                                            setFailedLogoUrl(brand.logo!.url)
-                                        }
-                                    />
-                                ) : (
-                                    <>
-                                        <img
-                                            className="w-60 dark:hidden"
-                                            alt="TailAdmin"
-                                            src={publicAsset(
-                                                'images/logo/logo.svg',
-                                            )}
-                                        />
-                                        <img
-                                            className="hidden w-60 dark:block"
-                                            alt="TailAdmin"
-                                            src={publicAsset(
-                                                'images/logo/logo-dark.svg',
-                                            )}
-                                        />
-                                    </>
-                                )}
-                            </div>
-                            <div className="mb-5 sm:mb-8">
-                                <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-                                    {brand?.gymName
-                                        ? `Bienvenido a ${brand.gymName}`
-                                        : 'Bienvenido'}
-                                </h1>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">
-                                    ¡Escanea tu cod QR o Introduce tu DNI!
-                                </p>
-                            </div>
-                            <div className="mx-auto w-full text-center mb-5">
-                                <ButtonQr onRegister={handleSave}>
-                                    Abrir Cámara
-                                </ButtonQr>
-                            </div>
-
-                            <div>
-                                <Form onSubmit={handleSubmit}>
-                                    <div className="space-y-6">
-                                        {feedback && (
-                                            <Alert
-                                                variant={
-                                                    feedback?.variant || 'info'
-                                                }
-                                                title={feedback?.title}
-                                                message={feedback?.message}
-                                            />
-                                        )}
-
-                                        {error && (
-                                            <div className="p-4 rounded-lg bg-error-50 dark:bg-error-500/10 border border-error-200 dark:border-error-500/20">
-                                                <p className="text-sm text-error-600 dark:text-error-400">
-                                                    {error}
-                                                </p>
-                                            </div>
-                                        )}
-
-                                        <div>
-                                            <Label htmlFor="qr">QR</Label>
-                                            <Input
-                                                type="text"
-                                                value={formData?.qr}
-                                                onChange={handleChange}
-                                                disabled={isLoading}
-                                                name="qr"
-                                                id="qr"
-                                            />
-                                            <div className="relative"></div>
-                                        </div>
-
-                                        <div>
-                                            <Label htmlFor="dni">
-                                                DNI (Solo números)
-                                            </Label>
-                                            <Input
-                                                type="text"
-                                                value={formData?.dni}
-                                                onChange={handleChange}
-                                                disabled={isLoading}
-                                                name="dni"
-                                                id="dni"
-                                            />
-                                        </div>
-
-                                        <div>
-                                            <Button
-                                                className="w-full"
-                                                size="sm"
-                                                type="submit"
-                                                disabled={isLoading}
-                                            >
-                                                {isLoading ? (
-                                                    <IconSpinner />
-                                                ) : (
-                                                    'Registrar!'
-                                                )}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </Form>
-                            </div>
-                        </div>
+                <header className="flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-900 lg:hidden">
+                    <Link
+                        to="/"
+                        aria-label="Ir al inicio"
+                        className="h-12 w-28 shrink-0"
+                    >
+                        {logo}
+                    </Link>
+                    <Button
+                        size="sm"
+                        onClick={() => {
+                            setDni('');
+                            setNotice(null);
+                            setDialogOpen(true);
+                        }}
+                    >
+                        Registrar asistencia
+                    </Button>
+                </header>
+                <div className="hidden min-h-screen flex-1 flex-col px-8 py-8 lg:flex">
+                    <Link
+                        to="/"
+                        className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                    >
+                        ‹ Inicio
+                    </Link>
+                    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
+                        <div className="mx-auto mb-8 h-40 w-60">{logo}</div>
+                        <h1 className="mb-2 text-3xl font-semibold text-gray-900 dark:text-white">
+                            {brand?.gymName
+                                ? `Bienvenido a ${brand.gymName}`
+                                : 'Bienvenido'}
+                        </h1>
+                        <p className="mb-8 text-sm text-gray-500 dark:text-gray-400">
+                            Ingresá tu DNI para registrar tu asistencia.
+                        </p>
+                        <AttendanceForm inputId="desktop-dni" {...formProps} />
                     </div>
                 </div>
             </Layout>
-        </div>
+            {dialogOpen && (
+                <AttendanceDialog
+                    inputId="mobile-dni"
+                    {...formProps}
+                    onClose={closeDialog}
+                />
+            )}
+        </>
     );
 }

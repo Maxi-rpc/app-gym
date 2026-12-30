@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 
 import { publicAsset } from '../../../utils/publicAsset';
 
@@ -22,6 +22,7 @@ export default function Carousel({
 }: CarouselProps) {
     const [activeSlide, setActiveSlide] = useState(0);
     const [paused, setPaused] = useState(false);
+    const touchStart = useRef<{ x: number; y: number } | null>(null);
 
     useEffect(() => {
         if (
@@ -52,12 +53,44 @@ export default function Carousel({
         setActiveSlide((index + slides.length) % slides.length);
     };
 
+    const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+        if (slides.length < 2 || event.touches.length !== 1) {
+            touchStart.current = null;
+            return;
+        }
+        touchStart.current = {
+            x: event.touches[0].clientX,
+            y: event.touches[0].clientY,
+        };
+    };
+
+    const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || event.changedTouches.length !== 1) return;
+        const deltaX = event.changedTouches[0].clientX - start.x;
+        const deltaY = event.changedTouches[0].clientY - start.y;
+        if (
+            Math.abs(deltaX) >= 45 &&
+            Math.abs(deltaX) > Math.abs(deltaY) * 1.25
+        ) {
+            showSlide(visibleSlide + (deltaX < 0 ? 1 : -1));
+        }
+    };
+
     return (
         <section
             aria-label="Carrusel de imágenes"
             className="relative h-full w-full overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
         >
-            <div className="h-full overflow-hidden">
+            <div
+                className="h-full overflow-hidden"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+                onTouchCancel={() => {
+                    touchStart.current = null;
+                }}
+            >
                 <div
                     className="flex h-full transition-transform duration-500 ease-in-out motion-reduce:transition-none"
                     style={{ transform: `translateX(-${visibleSlide * 100}%)` }}
@@ -153,7 +186,7 @@ export default function Carousel({
                                     visibleSlide === index ? 'true' : undefined
                                 }
                                 className={`size-2.5 rounded-full border border-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                                    activeSlide === index
+                                    visibleSlide === index
                                         ? 'bg-white'
                                         : 'bg-white/40 hover:bg-white/70'
                                 }`}

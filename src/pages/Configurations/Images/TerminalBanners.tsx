@@ -352,7 +352,11 @@ export default function TerminalBanners() {
                         </div>
                         {ordered.length ? (
                             <div
-                                className={`h-64 ${mobile ? 'max-w-sm' : 'max-w-3xl'}`}
+                                className={
+                                    mobile
+                                        ? 'aspect-[4/5] w-full max-w-sm'
+                                        : 'h-64 w-full max-w-3xl'
+                                }
                             >
                                 <Carousel
                                     slides={ordered.map((b) => ({

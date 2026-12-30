@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-
 import ThemeTogglerTwo from '../../../components/common/ThemeTogglerTwo';
 import Carousel from '../../../components/ui/carousel/Carousel';
 
@@ -27,12 +26,12 @@ export default function AuthLayout({
         (banner) => !failed.includes(banner.url),
     );
     return (
-        <div className="relative p-6 bg-white z-1 dark:bg-gray-900 sm:p-0">
-            <div className="relative flex flex-col justify-center w-full min-h-screen lg:flex-row dark:bg-gray-900 sm:p-0">
+        <div className="relative min-h-screen bg-white dark:bg-gray-900">
+            <div className="relative flex min-h-screen w-full flex-col lg:flex-row">
                 {children}
                 {visibleBanners.length > 0 && (
-                    <div className="flex h-64 w-full shrink-0 items-center justify-center bg-brand-950 dark:bg-white/5 lg:h-screen lg:w-1/2">
-                        <div className="relative z-1 flex h-[90%] min-h-0 w-[90%] min-w-0 items-center justify-center overflow-hidden">
+                    <div className="flex w-full shrink-0 items-start justify-center bg-brand-950 px-2 py-4 dark:bg-white/5 lg:h-screen lg:w-1/2 lg:items-center lg:px-0 lg:py-0">
+                        <div className="relative aspect-[4/5] w-full max-w-sm overflow-hidden lg:h-[90%] lg:w-[90%] lg:max-w-none lg:aspect-auto">
                             <Carousel
                                 onImageError={(url) =>
                                     setFailed((current) => [...current, url])
@@ -46,7 +45,7 @@ export default function AuthLayout({
                         </div>
                     </div>
                 )}
-                <div className="fixed z-50 hidden bottom-6 right-6 sm:block">
+                <div className="fixed bottom-6 right-6 z-50 hidden sm:block">
                     <ThemeTogglerTwo />
                 </div>
             </div>
