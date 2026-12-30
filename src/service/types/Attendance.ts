@@ -41,10 +41,25 @@ export interface RegisterAttendanceInput {
 }
 
 export interface RegisterAttendanceTerminalInput {
+    request_id: string;
     qr_token?: string;
     dni?: string;
     check_in_at?: string;
     check_out_at?: string;
+}
+
+export type TerminalAccessReason =
+    | 'ALLOWED'
+    | 'NO_ACTIVE_MEMBERSHIP'
+    | 'EXPIRED'
+    | 'CLIENT_NOT_FOUND_OR_INACTIVE';
+
+export interface TerminalAccessResult {
+    success: true;
+    access_granted: boolean;
+    reason_code: TerminalAccessReason;
+    attendance_recorded: boolean;
+    attempt_id: string;
 }
 
 // manual

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import Carousel from '../../../components/ui/carousel/Carousel';
 import PageBreadcrumb from '../../../components/common/PageBreadCrumb';
+import PageMeta from '../../../components/common/PageMeta';
+import Button from '../../../components/ui/button/Button';
 import { supabase } from '../../../utils/supabase';
 
 type Banner = {
@@ -20,6 +22,7 @@ export default function TerminalBanners() {
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const [mobile, setMobile] = useState(false);
+    const previewTabId = useId();
     const [staleDraft, setStaleDraft] = useState(false);
     const dirty = JSON.stringify(ids) !== JSON.stringify(saved);
     const load = async () => {
@@ -160,35 +163,48 @@ export default function TerminalBanners() {
     const available = data?.banners.filter((b) => !ids.includes(b.id)) ?? [];
     return (
         <div>
+            <PageMeta
+                title="App Gym - Carrusel de terminal"
+                description="Configuración de banners de la terminal"
+            />
             <PageBreadcrumb pageTitle="Carrusel de terminal" />
-            <div className="rounded-2xl border p-6 dark:border-gray-800 dark:text-white">
-                <h1 className="text-xl font-semibold">Carrusel de terminal</h1>
-                <p className="my-3">
-                    Elegí y ordená los banners que se mostrarán en la terminal.{' '}
-                    <Link
-                        className="text-brand-500 underline"
-                        to="/configurations/images"
-                        onClick={(e) => {
-                            if (
-                                dirty &&
-                                !window.confirm(
-                                    'Hay cambios sin guardar. ¿Salir?',
+            <div className="rounded-2xl border border-gray-200 bg-white px-5 py-7 dark:border-gray-800 dark:bg-white/3 xl:px-10 xl:py-12">
+                <div className="mb-8 text-center">
+                    <h1 className="mb-4 text-theme-xl font-semibold text-gray-800 dark:text-white/90 sm:text-2xl">
+                        Carrusel de terminal
+                    </h1>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 sm:text-base">
+                        Elegí y ordená los banners que se mostrarán en la
+                        terminal.{' '}
+                        <Link
+                            className="font-medium text-brand-500 underline hover:text-brand-600 dark:text-brand-400"
+                            to="/configurations/images"
+                            onClick={(e) => {
+                                if (
+                                    dirty &&
+                                    !window.confirm(
+                                        'Hay cambios sin guardar. ¿Salir?',
+                                    )
                                 )
-                            )
-                                e.preventDefault();
-                        }}
-                    >
-                        Administrar imágenes
-                    </Link>
-                </p>
+                                    e.preventDefault();
+                            }}
+                        >
+                            Administrar imágenes
+                        </Link>
+                    </p>
+                </div>
                 {message && (
-                    <p role="status" className="my-3">
+                    <p
+                        role="status"
+                        className="mb-5 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+                    >
                         {message}
                     </p>
                 )}
                 {staleDraft && data && (
-                    <button
-                        type="button"
+                    <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() => {
                             try {
                                 sessionStorage.removeItem(
@@ -202,40 +218,58 @@ export default function TerminalBanners() {
                         }}
                     >
                         Descartar borrador anterior
-                    </button>
+                    </Button>
                 )}
                 {!data && (
-                    <button
-                        type="button"
+                    <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() => void load()}
                         disabled={busy || staleDraft}
                     >
-                        Reintentar
-                    </button>
+                        {busy ? 'Cargando...' : 'Reintentar'}
+                    </Button>
                 )}
                 {data && (
                     <>
-                        <p>
-                            {dirty
-                                ? 'Hay cambios sin guardar.'
-                                : 'Sin cambios pendientes.'}
-                        </p>
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-lg font-semibold text-gray-800 dark:text-white/90">
+                                Banners disponibles
+                            </h2>
+                            <p
+                                className={`text-sm ${dirty ? 'font-medium text-warning-600 dark:text-warning-400' : 'text-gray-500 dark:text-gray-400'}`}
+                            >
+                                {dirty
+                                    ? 'Hay cambios sin guardar.'
+                                    : 'Sin cambios pendientes.'}
+                            </p>
+                        </div>
                         {[...ordered, ...available].map((b) => {
                             const index = ids.indexOf(b.id);
                             return (
                                 <div
                                     key={b.id}
-                                    className="my-3 flex flex-wrap items-center gap-3 rounded border p-3"
+                                    className="mb-3 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-gray-900/50"
                                 >
                                     <img
                                         src={b.url}
                                         alt=""
-                                        className="h-16 w-24 object-cover"
+                                        className="h-16 w-24 shrink-0 rounded-lg bg-gray-100 object-cover dark:bg-gray-800"
                                     />
-                                    <span className="flex-1">{b.name}</span>
-                                    <label>
+                                    <div className="min-w-0 flex-1">
+                                        <span className="block break-words text-sm font-medium text-gray-800 dark:text-white/90">
+                                            {b.name}
+                                        </span>
+                                        {index >= 0 && (
+                                            <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                                                Posición {index + 1}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
                                         <input
                                             type="checkbox"
+                                            className="size-4 accent-brand-500 disabled:cursor-not-allowed"
                                             disabled={busy || staleDraft}
                                             checked={index >= 0}
                                             onChange={(e) =>
@@ -248,7 +282,7 @@ export default function TerminalBanners() {
                                                           ),
                                                 )
                                             }
-                                        />{' '}
+                                        />
                                         Mostrar en terminal
                                     </label>
                                     {index >= 0 && (
@@ -261,6 +295,7 @@ export default function TerminalBanners() {
                                                     staleDraft ||
                                                     index === 0
                                                 }
+                                                className="inline-flex size-9 items-center justify-center rounded-lg border border-gray-300 text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                                                 onClick={() => move(b.id, -1)}
                                             >
                                                 ↑
@@ -270,8 +305,10 @@ export default function TerminalBanners() {
                                                 aria-label={`Bajar ${b.name}`}
                                                 disabled={
                                                     busy ||
+                                                    staleDraft ||
                                                     index === ids.length - 1
                                                 }
+                                                className="inline-flex size-9 items-center justify-center rounded-lg border border-gray-300 text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
                                                 onClick={() => move(b.id, 1)}
                                             >
                                                 ↓
@@ -282,19 +319,22 @@ export default function TerminalBanners() {
                             );
                         })}
                         {!data.banners.length && (
-                            <p>No hay banners cargados.</p>
+                            <p className="rounded-xl border border-dashed border-gray-300 px-6 py-12 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                No hay banners cargados. Agregá imágenes para
+                                poder seleccionarlas.
+                            </p>
                         )}
-                        <div className="my-4 flex gap-3">
-                            <button
-                                type="button"
+                        <div className="mb-8 mt-5 flex flex-wrap gap-3">
+                            <Button
+                                size="sm"
                                 disabled={!dirty || busy || staleDraft}
                                 onClick={() => void save()}
-                                className="rounded bg-brand-500 px-4 py-2 text-white disabled:opacity-50"
                             >
                                 Guardar cambios
-                            </button>
-                            <button
-                                type="button"
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
                                 disabled={!dirty || busy || staleDraft}
                                 onClick={() => {
                                     try {
@@ -308,9 +348,10 @@ export default function TerminalBanners() {
                                 }}
                             >
                                 Deshacer
-                            </button>
-                            <button
-                                type="button"
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="outline"
                                 disabled={busy || staleDraft}
                                 onClick={() => {
                                     if (
@@ -331,43 +372,116 @@ export default function TerminalBanners() {
                                 }}
                             >
                                 Recargar
-                            </button>
+                            </Button>
                         </div>
-                        <h2 className="mt-6 font-semibold">Previsualización</h2>
-                        <div className="my-3 flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setMobile(false)}
-                                aria-pressed={!mobile}
+                        <section
+                            aria-labelledby={`${previewTabId}-heading`}
+                            className="rounded-xl border border-gray-200 p-4 dark:border-gray-800 sm:p-6"
+                        >
+                            <h2
+                                id={`${previewTabId}-heading`}
+                                className="text-lg font-semibold text-gray-800 dark:text-white/90"
                             >
-                                Escritorio
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setMobile(true)}
-                                aria-pressed={mobile}
-                            >
-                                Celular
-                            </button>
-                        </div>
-                        {ordered.length ? (
-                            <div
-                                className={
-                                    mobile
-                                        ? 'aspect-[4/5] w-full max-w-sm'
-                                        : 'h-64 w-full max-w-3xl'
-                                }
-                            >
-                                <Carousel
-                                    slides={ordered.map((b) => ({
-                                        src: b.url,
-                                        alt: b.name,
-                                    }))}
-                                />
+                                Previsualización
+                            </h2>
+                            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                Revisá cómo se verán los banners seleccionados
+                                en la terminal.
+                            </p>
+                            <div className="mt-4 border-b border-gray-200 dark:border-gray-800">
+                                <div
+                                    role="tablist"
+                                    aria-label="Tamaño de previsualización"
+                                    className="-mb-px flex gap-2"
+                                    onKeyDown={(event) => {
+                                        if (
+                                            ![
+                                                'ArrowLeft',
+                                                'ArrowRight',
+                                                'Home',
+                                                'End',
+                                            ].includes(event.key)
+                                        )
+                                            return;
+                                        event.preventDefault();
+                                        const nextMobile =
+                                            event.key === 'Home'
+                                                ? false
+                                                : event.key === 'End'
+                                                  ? true
+                                                  : !mobile;
+                                        setMobile(nextMobile);
+                                        document
+                                            .getElementById(
+                                                `${previewTabId}-${nextMobile ? 'mobile' : 'desktop'}`,
+                                            )
+                                            ?.focus();
+                                    }}
+                                >
+                                    {[
+                                        {
+                                            id: 'desktop',
+                                            label: 'Escritorio',
+                                            isMobile: false,
+                                        },
+                                        {
+                                            id: 'mobile',
+                                            label: 'Celular',
+                                            isMobile: true,
+                                        },
+                                    ].map((tab) => {
+                                        const selected =
+                                            mobile === tab.isMobile;
+                                        return (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                role="tab"
+                                                id={`${previewTabId}-${tab.id}`}
+                                                aria-selected={selected}
+                                                aria-controls={`${previewTabId}-panel`}
+                                                tabIndex={selected ? 0 : -1}
+                                                onClick={() =>
+                                                    setMobile(tab.isMobile)
+                                                }
+                                                className={`inline-flex items-center border-b-2 px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${selected ? 'border-brand-500 text-brand-500 dark:border-brand-400 dark:text-brand-400' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}
+                                            >
+                                                {tab.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        ) : (
-                            <p>La terminal no mostrará banners.</p>
-                        )}
+                            <div
+                                role="tabpanel"
+                                id={`${previewTabId}-panel`}
+                                aria-labelledby={`${previewTabId}-${mobile ? 'mobile' : 'desktop'}`}
+                                className="pt-5"
+                            >
+                                {ordered.length ? (
+                                    <div
+                                        className={
+                                            mobile
+                                                ? 'aspect-[4/5] w-full max-w-sm'
+                                                : 'h-64 w-full max-w-3xl'
+                                        }
+                                    >
+                                        <Carousel
+                                            slides={ordered.map((b) => ({
+                                                src: b.url,
+                                                alt: b.name,
+                                            }))}
+                                        />
+                                    </div>
+                                ) : (
+                                    <p className="rounded-xl border border-dashed border-gray-300 px-6 py-10 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                        La terminal no mostrará banners.
+                                        Seleccioná una imagen para
+                                        previsualizarla.
+                                    </p>
+                                )}
+                            </div>
+                        </section>
                     </>
                 )}
             </div>

@@ -154,9 +154,10 @@ async function registerTerminal(formData: RegisterAttendanceTerminalInput) {
 
     // 2) Invocar la Edge Function
     const { data, error } = await supabase.functions.invoke(
-        'attendance-by-terminal-2',
+        'terminal-access-2',
         {
             body: {
+                request_id: formData.request_id,
                 qr_token: formData.qr_token?.trim() || '',
                 dni: formData.dni?.trim() || '',
                 check_in_at: checkIn,

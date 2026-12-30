@@ -17,6 +17,27 @@ reemplaza el historial de Git, issues, pull requests ni documentación técnica.
 
 ## Estado actual
 
+- **2026-12-30 — Diseño de carrusel de terminal:** tarjeta unificada con la
+  galería de imágenes y previsualización en pestañas accesibles para escritorio
+  y celular. QA comprobó visualmente modo claro/oscuro, teclado, cambio de
+  pestañas y deshacer sin guardar datos. Build, ESLint y Prettier focalizados
+  pasaron; lint global mantiene 125 errores/12 advertencias y formato global
+  72 archivos previos. El usuario informó que puso en Supabase y probó la
+  funcionalidad de acceso; no se verificó individualmente el estado remoto.
+
+- **2026-12-30 — Acceso e historial local:** `terminal-access-2` y RPC deciden
+  acceso y guardan intentos con últimos 4 dígitos y etiqueta HMAC por solicitud;
+  terminal distingue permitido, denegado e indeterminado. SQL separado programa
+  purga de 12 meses si pg_cron está habilitado. QA PGlite simuló decisiones,
+  reintentos, duplicados, aislamiento, rollback y limpieza; build y controles
+  focalizados pasaron, lint global 125 errores/12 advertencias y formato global
+  72 archivos previos. No se aplicó SQL ni desplegó. Pendiente secret estable
+  TERMINAL_REQUEST_HMAC_KEY, cron, verificar status global 3, sesiones reales y
+  concurrencia; la RPC bloquea client_memberships entre gimnasios y no cubre
+  toda mutación concurrente de perfiles/memberships. Legacy attendance-by-
+  terminal-2 evita el nuevo historial; auditar consumidores antes de retirarla.
+  `back/` está ignorado por Git.
+
 - **2026-12-30 — Presentación de terminal:** móvil con botón y diálogo DNI,
   banner vertical y deslizamiento; escritorio con DNI y banners en columnas.
   QR y cámara se retiraron de la interfaz, sin cambiar backend. La confirmación

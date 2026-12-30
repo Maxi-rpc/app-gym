@@ -5,6 +5,7 @@ import Alert from '../../../components/ui/alert/Alert';
 import Button from '../../../components/ui/button/Button';
 import IconSpinner from '../../../components/ui/button/IconSpinner';
 import { attendanceService } from '../../../service/attendance.service';
+import type { TerminalAccessResult } from '../../../service/types/Attendance';
 import { publicAsset } from '../../../utils/publicAsset';
 import { supabase } from '../../../utils/supabase';
 import { validateArgentineDNI } from '../../../utils/validation';
@@ -15,6 +16,33 @@ type Notice = {
     title: string;
     message: string;
 } | null;
+
+function isTerminalAccessResult(value: unknown): value is TerminalAccessResult {
+    if (!value || typeof value !== 'object') return false;
+    const result = value as Record<string, unknown>;
+    if (
+        result.success !== true ||
+        typeof result.access_granted !== 'boolean' ||
+        typeof result.attendance_recorded !== 'boolean' ||
+        typeof result.attempt_id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+            result.attempt_id,
+        )
+    )
+        return false;
+    return result.access_granted
+        ? result.reason_code === 'ALLOWED' && result.attendance_recorded
+        : result.reason_code === 'NO_ACTIVE_MEMBERSHIP' ||
+              result.reason_code === 'EXPIRED' ||
+              result.reason_code === 'CLIENT_NOT_FOUND_OR_INACTIVE';
+}
+
+function isRetryableError(error: unknown): boolean {
+    if (!(error instanceof Error)) return false;
+    if (error.name === 'FunctionsFetchError') return true;
+    const context = (error as Error & { context?: unknown }).context;
+    return context instanceof Response && context.status >= 500;
+}
 
 type AttendanceFormProps = {
     inputId: string;
@@ -218,33 +246,42 @@ export default function Terminal() {
         setLoading(true);
         setNotice(null);
         try {
-            const { data, error } = await attendanceService.registerTerminal({
+            const request = {
                 dni: value,
+                request_id: crypto.randomUUID(),
                 check_in_at: new Date().toISOString(),
-            });
+            };
+            let { data, error } =
+                await attendanceService.registerTerminal(request);
+            if (error && isRetryableError(error)) {
+                ({ data, error } =
+                    await attendanceService.registerTerminal(request));
+            }
             if (error) throw error;
-            if (data?.success === true) {
+            if (!isTerminalAccessResult(data))
+                throw new Error('Respuesta incompleta');
+            if (data.access_granted) {
                 setNotice({
                     variant: 'success',
-                    title: 'Asistencia registrada',
+                    title: 'Acceso permitido',
                     message: 'Tu asistencia fue registrada.',
                 });
             } else {
                 setNotice({
-                    variant: 'warning',
-                    title: 'No se pudo registrar',
+                    variant: 'error',
+                    title: 'Acceso denegado',
                     message:
-                        typeof data?.message === 'string'
-                            ? data.message
-                            : 'Revisá tus datos o consultá en recepción.',
+                        data.reason_code === 'NO_ACTIVE_MEMBERSHIP' ||
+                        data.reason_code === 'EXPIRED'
+                            ? 'No tenés una membresía activa, consultá en recepción.'
+                            : 'Consultá en recepción.',
                 });
             }
         } catch {
             setNotice({
                 variant: 'error',
-                title: 'No se pudo registrar',
-                message:
-                    'Verificá tus datos y conexión, o consultá en recepción.',
+                title: 'No se pudo determinar el acceso',
+                message: 'Consultá en recepción.',
             });
         } finally {
             setDni('');
